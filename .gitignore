@@ -1,0 +1,8 @@
+target/
+dados/
+*.log
+.idea/
+*.iml
+.vscode/
+node_modules/
+logs/

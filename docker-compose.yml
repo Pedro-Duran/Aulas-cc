@@ -1,0 +1,27 @@
+# Oracle Database Free para o Aulas CC.
+#   Subir:   docker compose up -d        (a primeira vez baixa a imagem, ~1 GB)
+#   Status:  docker compose ps           (espere aparecer "healthy")
+#   Parar:   docker compose down         (os dados ficam no volume "aulascc-oracle")
+#   Apagar TUDO, inclusive os dados:  docker compose down -v
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim
+    container_name: aulascc-oracle
+    ports:
+      - "1521:1521"
+    environment:
+      ORACLE_PASSWORD: aulascc_admin      # senha dos usuários SYS/SYSTEM
+      APP_USER: aulascc                   # usuário da aplicação, criado no FREEPDB1
+      APP_USER_PASSWORD: aulascc
+    volumes:
+      - aulascc-oracle:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  aulascc-oracle:

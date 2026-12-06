@@ -1,0 +1,329 @@
+{
+  "numero": 1,
+  "titulo": "Do problema ao sistema",
+  "data": null,
+  "resumo": "Hospedagem e ngrok; algoritmos (busca binária, Big O, O(n!), P × NP, gulosos, método LeetCode); arquitetura em camadas (Controller, Service, DTO, Entity, Repository); pilares da OOP com a API do Spotify.",
+  "secoes": [
+    {
+      "titulo": "0. Como esta aula chega até você: hospedagem, DNS e ngrok",
+      "conteudo": "Esta plataforma está rodando no computador do Pedro, em **localhost**. Para você conseguir abrir, usamos o **ngrok**.\nO vídeo explica o caminho: localhost, endereço IP, roteador, DNS, hospedagem e túnel.\n\n<div class=\"video\"><iframe src=\"animacoes/hospedagem.html\" title=\"Hospedagem, DNS e ngrok\" loading=\"lazy\" allowfullscreen></iframe></div>\n\n| Conceito | Em uma frase |\n|---|---|\n| **localhost** | \"este computador\" (127.0.0.1). O localhost do Pedro não é o seu. |\n| **IP** | o endereço de uma máquina na rede, como um número de telefone. |\n| **Roteador** | tem o IP público da casa e bloqueia conexões que chegam de fora. |\n| **DNS** | traduz nomes (exemplo.com.br) em IPs. A agenda de contatos da internet. |\n| **Hospedagem** | um servidor sempre ligado, com IP público, domínio e DNS configurado. |\n| **ngrok** | abre um túnel de dentro para fora e dá um endereço público para o seu localhost. |\n\n> No plano gratuito do ngrok aparece uma página de aviso na primeira visita: é só clicar para continuar.",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| Redes, IP, DNS (syllabus IB) | A2.1 *Network fundamentals*, A2.2 *Network architecture* |\n| Domínios gratuitos e página de aviso do ngrok | [Documentação do ngrok — limites do plano gratuito](https://ngrok.com/docs/pricing-limits/free-plan-limits) |\n\nO Cormen não trata de redes.",
+      "topicos": [
+        {
+          "titulo": "localhost e por que ele não funciona de outro computador",
+          "dicaDiagnostico": "Nota baixa: revisar cliente-servidor (A2.1). Pedir que ele abra localhost:5500 no próprio PC e veja o erro."
+        },
+        {
+          "titulo": "Endereço IP e o papel do roteador",
+          "dicaDiagnostico": "Nota baixa: comparar IP público e IP interno usando ipconfig (Windows) e um site de 'qual é meu IP'."
+        },
+        {
+          "titulo": "DNS: de nome para IP",
+          "dicaDiagnostico": "Nota baixa: rodar nslookup exemplo.com no terminal e seguir a resposta."
+        },
+        {
+          "titulo": "O que é hospedar uma aplicação",
+          "dicaDiagnostico": "Nota baixa: mostrar um serviço de hospedagem real e onde se configura o domínio."
+        },
+        {
+          "titulo": "ngrok: túnel de dentro para fora",
+          "dicaDiagnostico": "Nota baixa: refazer o desenho do túnel no quadro; a ideia-chave é que conexões de saída o roteador permite."
+        }
+      ]
+    },
+    {
+      "titulo": "1.1 O que é um algoritmo",
+      "conteudo": "Um **algoritmo** é uma sequência finita de passos bem definidos que transforma uma **entrada** numa **saída**.\nO algoritmo existe antes do código: Java, Python e C++ são só formas de escrevê-lo.\n\n**Linha do tempo**\n- c. 300 a.C. — Euclides: algoritmo do MDC.\n- Século IX — al-Khwarizmi: o nome dele deu origem à palavra *algoritmo*.\n- 1936 — Alan Turing: define o que é computável; existem problemas sem algoritmo.\n- 1952 a 1959 — Huffman, Kruskal, Prim, Dijkstra: os gulosos clássicos.\n- 1965 — nasce a teoria da complexidade; \"tempo polinomial\" vira sinônimo de eficiente.\n- 1971/72 — Cook e Karp: NP-completude.\n- 1990 — *Introduction to Algorithms* (Cormen, Leiserson, Rivest e, depois, Stein).\n\n> Primeiro descobrimos que alguns problemas não têm solução. Depois, que muitos têm, mas cara demais. Heurísticas são a resposta prática.",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| Definição de algoritmo, problema da ordenação como exemplo | Cap. 1, seção 1.1 (*Algorithms*) |\n| Exemplos reais (genoma, internet, comércio eletrônico) | Seção 1.1, lista \"What kinds of problems are solved by algorithms?\" |\n| Euclides e o MDC | Cap. 31, seção 31.2 (*Greatest common divisor*), procedimento EUCLID |\n| Turing e o problema da parada | Introdução do cap. 34 |\n| Huffman | Seção 16.3 (*Huffman codes*) |\n| Kruskal e Prim | Seção 23.2; as notas do cap. 23 contam a história anterior |\n| Dijkstra | Seção 24.3 |\n| Tempo polinomial como \"eficiente\" (Cobham, Edmonds) | Notas do cap. 34 |\n| Cook, Levin e Karp | Notas do cap. 34 |\n| Rivest e o RSA | Seção 31.7 (*The RSA public-key cryptosystem*) |\n\n**Não está no Cormen:** a origem da palavra \"algoritmo\" (al-Khwarizmi). Fonte: Knuth, *The Art of Computer Programming*, vol. 1, seção 1.1.",
+      "topicos": [
+        {
+          "titulo": "Definição de algoritmo (entrada, passos, saída)",
+          "dicaDiagnostico": "Nota baixa: revisar com exemplos do dia a dia (receita, busca no dicionário). Pode faltar base de B1.1 (decomposição)."
+        },
+        {
+          "titulo": "Algoritmo x código",
+          "dicaDiagnostico": "Nota baixa: escrever o mesmo algoritmo em pseudocódigo e em Java lado a lado."
+        },
+        {
+          "titulo": "Por que surgiram as heurísticas",
+          "dicaDiagnostico": "Nota baixa: retomar depois de P e NP; a ideia depende daquela seção."
+        }
+      ]
+    },
+    {
+      "titulo": "1.2 Notação Big O",
+      "conteudo": "**Pense num número de 1 a 100.** Eu tento adivinhar, e você só responde \"é maior\", \"é menor\" ou \"acertou\".\n\n- **Busca simples:** chuto 1, 2, 3… Cada palpite elimina **um** número. No pior caso, 100 palpites.\n- **Busca binária:** chuto sempre o **meio** do que sobrou (50, depois 75…). Cada palpite elimina **metade**. No pior caso, 7 palpites.\n\n<div class=\"video\"><iframe src=\"animacoes/busca-binaria.html\" title=\"Busca simples × busca binária\" loading=\"lazy\" allowfullscreen></iframe></div>\n\n| Itens na lista | Busca simples (pior caso) | Busca binária (pior caso) |\n|---|---|---|\n| 100 | 100 | 7 |\n| 1 milhão | 1.000.000 | 20 |\n| 4 bilhões | 4.000.000.000 | 32 |\n\n**Big O** não mede segundos: mede **como o número de operações cresce** quando a entrada cresce, sempre pensando no **pior caso**.\nA busca simples é **O(n)** (linear); a binária é **O(log n)** (logarítmica). **log₂ n** = quantas vezes você divide n por 2 até sobrar 1 (log₂ 8 = 3).\n\n⚠️ A busca binária só funciona em listas **ordenadas** (como um dicionário).\n\n### As complexidades mais comuns, da mais rápida para a mais lenta\n\n| Big O | Nome | Exemplo |\n|---|---|---|\n| O(log n) | logarítmica | busca binária |\n| O(n) | linear | busca simples |\n| O(n log n) | linearítmica | ordenação rápida (merge sort) |\n| O(n²) | quadrática | comparar todos os pares |\n| O(n!) | fatorial | caixeiro-viajante por força bruta |\n\n### Quando o tempo explode: O(n!)\n\nO **caixeiro-viajante** precisa visitar n cidades, uma vez cada, e voltar ao início pela rota mais curta.\nTestar todas as rotas exige olhar **n!** ordens (5! = 5 × 4 × 3 × 2 × 1 = 120).\n\n<div class=\"video\"><iframe src=\"animacoes/caixeiro-viajante.html\" title=\"O caixeiro-viajante e O(n!)\" loading=\"lazy\" allowfullscreen></iframe></div>\n\n| Cidades | Rotas (n!) | Tempo testando 1 bilhão de rotas/s |\n|---|---|---|\n| 5 | 120 | instantâneo |\n| 10 | 3.628.800 | 0,004 s |\n| 15 | 1,3 trilhão | ~22 minutos |\n| 20 | 2,4 quintilhões | ~77 anos |\n| 25 | 1,6 × 10²⁵ | ~490 milhões de anos |\n\n**Regra de bolso:** cerca de 10⁸ operações simples por segundo. Se n ≤ 10⁶, pense em O(n log n) ou O(n). Se n ≤ 5.000, O(n²) passa. Se n ≤ 10, até O(n!) passa.",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| **Busca simples × binária, adivinhar número, Big O, caixeiro-viajante** | **Entendendo Algoritmos (Bhargava), cap. 1** |\n| Por que contar passos e não segundos: computador A x B, insertion sort x merge sort | Cap. 1, seção 1.2 (*Algorithms as a technology*), subseção *Efficiency* |\n| Exercício insertion sort 8n² x merge sort 64 n lg n | Exercício 1.2-2 |\n| Tabela \"maior n resolvível em 1 segundo, 1 minuto…\" (base da regra de bolso) | Problema 1-1 (*Comparison of running times*) |\n| Pior caso, modelo RAM, ordem de crescimento | Seção 2.2 (*Analyzing algorithms*) |\n| Definições formais de Θ, O e Ω, com gráficos | Seção 3.1 (*Asymptotic notation*), Figura 3.1 |\n| Logaritmos, exponenciais e fatoriais | Seção 3.2 (*Standard notations and common functions*) |\n| Busca binária em Θ(lg n) | Exercício 2.3-5 |\n| Two Sum em Θ(n lg n) | Exercício 2.3-7 |\n| Origem histórica da notação O (Bachmann, Landau, Knuth) | Notas do cap. 3 |\n| Caixeiro-viajante como problema NP-completo | Cormen, seção 34.5.4 |",
+      "topicos": [
+        {
+          "titulo": "Busca simples × busca binária (O(n) × O(log n))",
+          "dicaDiagnostico": "Nota baixa: jogar o jogo de adivinhar o número com ele, primeiro chutando em sequência e depois pelo meio, contando os palpites."
+        },
+        {
+          "titulo": "Por que contar passos e não segundos",
+          "dicaDiagnostico": "Nota baixa: falta a noção de que o tempo depende da máquina. Fazer o experimento de contar comparações com listas de 8 e 16 itens."
+        },
+        {
+          "titulo": "Reconhecer as classes O(1) a O(2ⁿ)",
+          "dicaDiagnostico": "Nota baixa: pode faltar matemática de logaritmo e potência. Revisar log₂ como 'quantas vezes divido por 2'."
+        },
+        {
+          "titulo": "Calcular o Big O de um trecho de código",
+          "dicaDiagnostico": "Nota baixa: praticar com laços simples e aninhados; checar se ele entende laços (B2.3)."
+        },
+        {
+          "titulo": "Usar o limite de n para escolher a solução",
+          "dicaDiagnostico": "Nota baixa: refazer a tabela de limites com exemplos do LeetCode."
+        },
+        {
+          "titulo": "Tempo O(n!) e o caixeiro-viajante",
+          "dicaDiagnostico": "Nota baixa: contar à mão as rotas para 3 e 4 cidades (6 e 24) e ver o padrão do fatorial."
+        }
+      ]
+    },
+    {
+      "titulo": "1.3 P, NP e heurísticas",
+      "conteudo": "<div class=\"video\"><iframe src=\"animacoes/p-np.html\" title=\"P, NP e NP-completo\" loading=\"lazy\" allowfullscreen></iframe></div>\n\n- **P**: resolvível em tempo polinomial (rápido de **resolver**).\n- **NP**: uma solução proposta pode ser **conferida** em tempo polinomial.\n- **NP-completo**: está em NP e todo problema de NP se reduz a ele.\n\n**Analogia:** resolver um Sudoku gigante é difícil; conferir um Sudoku preenchido é fácil.\n\nNinguém sabe se P = NP. É um dos Problemas do Milênio (prêmio de 1 milhão de dólares).\n\n**Na prática:** se o problema é NP-completo e n é grande, não procure solução exata e rápida. Use força bruta (n pequeno), programação dinâmica (números pequenos) ou uma heurística.\n\n⚠️ NP **não** significa \"não polinomial\", e sim \"polinomial não determinístico\".",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| Primeira apresentação de NP-completo (caixeiro-viajante) | Cap. 1, seção 1.1, subseção sobre problemas NP-completos |\n| Visão geral de P, NP e NPC; problema da parada | Introdução do cap. 34 |\n| Tempo polinomial | Seção 34.1 |\n| NP como \"fácil de conferir\" (verificação) — base da analogia do Sudoku | Seção 34.2 (*Polynomial-time verification*) |\n| Redução e NP-completude | Seção 34.3 |\n| SAT e circuit-SAT | Seção 34.4 |\n| Caixeiro-viajante, soma de subconjuntos e outros NP-completos | Seção 34.5 |\n| Heurísticas com garantia (algoritmos de aproximação) | Cap. 35 |\n| História: Cobham, Edmonds, Cook, Levin, Karp | Notas do cap. 34 |",
+      "topicos": [
+        {
+          "titulo": "Diferença entre resolver e conferir (P x NP)",
+          "dicaDiagnostico": "Nota baixa: refazer a analogia do Sudoku com um exemplo concreto pequeno."
+        },
+        {
+          "titulo": "NP-completo e redução",
+          "dicaDiagnostico": "Conceito avançado. Nota até 2 é esperada na primeira aula; retomar só se ele quiser."
+        },
+        {
+          "titulo": "Quando usar uma heurística",
+          "dicaDiagnostico": "Nota baixa: conectar com o contraexemplo do troco na próxima seção."
+        }
+      ]
+    },
+    {
+      "titulo": "1.4 Algoritmos gulosos",
+      "conteudo": "<div class=\"video\"><iframe src=\"animacoes/gulosos.html\" title=\"Algoritmos gulosos\" loading=\"lazy\" allowfullscreen></iframe></div>\n\nUm algoritmo **guloso** faz, a cada passo, a escolha que parece melhor agora e nunca volta atrás.\n\nFunciona quando o problema tem:\n1. **Escolha gulosa** — existe uma solução ótima que começa com a escolha gulosa.\n2. **Subestrutura ótima** — o que sobra é um problema menor do mesmo tipo.\n\n**Troco:** com moedas do real, pegar sempre a maior moeda funciona. Com moedas {1, 3, 4} e troco 6, o guloso dá 4+1+1 (3 moedas), mas o ótimo é 3+3 (2 moedas).\n\n**Seleção de atividades:** ordenar pelo **fim** e pegar cada atividade que começa depois da última escolhida. O(n log n).\n\n```java\nlista.sort(Comparator.comparingInt(Atividade::fim));\nint fimDaUltima = Integer.MIN_VALUE;\nfor (Atividade a : lista) {\n    if (a.inicio() >= fimDaUltima) {\n        escolhidas.add(a);\n        fimDaUltima = a.fim();\n    }\n}\n```\n\n**Mochila:** guloso por valor/kg é ótimo na versão fracionária, mas falha na 0/1.\n\n**No caixeiro-viajante:** a heurística gulosa do **vizinho mais próximo** (ir sempre para a cidade mais perto ainda não visitada) monta uma rota em poucos passos. Não garante a melhor, mas costuma ser boa.",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| O que é um algoritmo guloso | Introdução do cap. 16 |\n| Seleção de atividades — as mesmas 11 atividades da aula (A a K) | Seção 16.1, tabela com sᵢ e fᵢ |\n| Prova de que \"termina mais cedo\" é ótimo (argumento de troca) | Teorema 16.1 |\n| Versões recursiva e iterativa em pseudocódigo | Seção 16.1: RECURSIVE-ACTIVITY-SELECTOR e GREEDY-ACTIVITY-SELECTOR |\n| Critérios errados: menor duração, menos conflitos, começa mais cedo | Exercício 16.1-3 |\n| Propriedade da escolha gulosa e subestrutura ótima | Seção 16.2 (*Elements of the greedy strategy*) |\n| Mochila 0/1 x fracionária — os mesmos itens 60/100/120, capacidade 50 | Seção 16.2, Figura 16.2 |\n| Mochila fracionária tem escolha gulosa / 0/1 por programação dinâmica | Exercícios 16.2-1 e 16.2-2 |\n| Troco: guloso ótimo para moedas comuns e conjunto de moedas onde falha | Problema 16-1 (*Coin changing*) |\n| Huffman | Seção 16.3 |\n| Matroides (teoria por trás dos gulosos; avançado) | Seção 16.4 |\n| Kruskal e Prim / Dijkstra | Seções 23.2 / 24.3 |",
+      "topicos": [
+        {
+          "titulo": "Ideia do guloso (escolha local, sem voltar atrás)",
+          "dicaDiagnostico": "Nota baixa: refazer o troco com moedas físicas ou desenho."
+        },
+        {
+          "titulo": "Contraexemplo do troco {1, 3, 4}",
+          "dicaDiagnostico": "Nota baixa: ele ainda confia no guloso sem testar. Insistir em 'procure um contraexemplo pequeno'."
+        },
+        {
+          "titulo": "Seleção de atividades: ordenar pelo fim",
+          "dicaDiagnostico": "Nota baixa: simular no papel com o conjunto do Cormen; checar ordenação com Comparator (B2.4)."
+        },
+        {
+          "titulo": "Argumento de troca (por que funciona)",
+          "dicaDiagnostico": "Prova formal. Nota até 2 é aceitável agora; voltar quando ele tiver mais prática."
+        },
+        {
+          "titulo": "Mochila fracionária x 0/1",
+          "dicaDiagnostico": "Nota baixa: refazer a tabela com os três itens; é a ponte para programação dinâmica."
+        },
+        {
+          "titulo": "Vizinho mais próximo (guloso no caixeiro-viajante)",
+          "dicaDiagnostico": "Nota baixa: montar a rota à mão num mapa com 5 pontos e comparar com a melhor rota."
+        }
+      ]
+    },
+    {
+      "titulo": "1.5 Método para LeetCode e competições",
+      "conteudo": "1. **Entender** — entrada, saída, limite de n.\n2. **Exemplos** — 2 ou 3 casos à mão, incluindo um de borda.\n3. **Força bruta** — e o Big O dela.\n4. **Otimizar** — comparar com o limite de n; ordenar? HashMap? guloso?\n5. **Codar** — só agora.\n6. **Testar** — exemplos + casos de borda; dizer a complexidade final.\n\n**Para casa:** LeetCode 455, 860, 122, 435, 452, 55. Desafio: 763 e 134.",
+      "referencias": "| Problema da lista | Equivalente no Cormen |\n|---|---|\n| LeetCode 1 Two Sum | Exercício 2.3-7 |\n| LeetCode 435 e 452 (intervalos) | Seção 16.1 (seleção de atividades) |\n| LeetCode 322 Coin Change | Problema 16-1 (versão gulosa) e cap. 15 (programação dinâmica) |\n| HashMap em O(1) (otimização do Two Sum) | Cap. 11 (*Hash tables*) |\n| Ordenação usada nos gulosos | Cap. 2 (insertion e merge sort); caps. 6 a 8 para outros métodos |",
+      "topicos": [
+        {
+          "titulo": "Os 6 passos do método",
+          "dicaDiagnostico": "Nota baixa: resolver junto um Easy (455) seguindo os passos em voz alta."
+        },
+        {
+          "titulo": "Reconhecer um problema 'disfarçado' (435 = atividades)",
+          "dicaDiagnostico": "Nota baixa: normal no início. Comparar enunciados lado a lado."
+        }
+      ]
+    },
+    {
+      "titulo": "2.1 Primeira exposição: o projeto funcionando",
+      "conteudo": "Esta própria plataforma é o projeto que vamos estudar.\n\nQuando você clica numa estrela, acontece isto:\n\n```\nNavegador  --POST /api/topicos/5/avaliacoes {\"estrelas\":4}-->  Controller\nController --> Service (confere as regras: 0 a 5 estrelas, tópico existe)\nService    --> Repository (salva)\nRepository --> Banco H2 (INSERT INTO avaliacao ...)\n... e a resposta volta pelo mesmo caminho: Banco -> Repository -> Service -> Controller -> Navegador\n```\n\nNão precisa entender tudo agora. Só observe o caminho no console da API.",
+      "referencias": null,
+      "topicos": [
+        {
+          "titulo": "Visão geral do caminho da requisição",
+          "dicaDiagnostico": "Nota baixa aqui é esperada: é a primeira exposição. Compare com a nota da seção 2.8."
+        }
+      ]
+    },
+    {
+      "titulo": "2.2 HTTP: a conversa entre cliente e servidor",
+      "conteudo": "- O **cliente** (navegador, app) faz uma **requisição**; o **servidor** devolve uma **resposta**.\n- Requisição = **método** + **caminho** + cabeçalhos + corpo (JSON).\n- Resposta = **status** + cabeçalhos + corpo.\n\n| Método | Para quê | Exemplo |\n|---|---|---|\n| GET | buscar | `GET /api/aulas` |\n| POST | criar | `POST /api/topicos/5/avaliacoes` |\n| PUT | atualizar | `PUT /api/aulas/1` |\n| DELETE | apagar | `DELETE /api/aulas/1` |\n\n| Status | Significa |\n|---|---|\n| 200 OK / 201 Created / 204 No Content | deu certo |\n| 400 Bad Request | você mandou algo errado |\n| 404 Not Found | não existe |\n| 409 Conflict | conflito com uma regra (ex.: aula repetida) |\n| 500 | erro no servidor |",
+      "referencias": null,
+      "topicos": [
+        {
+          "titulo": "Requisição e resposta (cliente-servidor)",
+          "dicaDiagnostico": "Nota baixa: lacuna em A2.1/A2.2 (Networks). Mostrar a aba Network do navegador."
+        },
+        {
+          "titulo": "Métodos GET, POST, PUT, DELETE",
+          "dicaDiagnostico": "Nota baixa: relacionar com as 4 operações do CRUD."
+        },
+        {
+          "titulo": "Códigos de status",
+          "dicaDiagnostico": "Nota baixa: provocar erros de propósito (7 estrelas -> 400, aula 999 -> 404)."
+        },
+        {
+          "titulo": "JSON",
+          "dicaDiagnostico": "Nota baixa: comparar um objeto Java com o JSON equivalente."
+        }
+      ]
+    },
+    {
+      "titulo": "2.3 Entity: a classe que vira tabela",
+      "conteudo": "Uma **Entity** é uma classe Java cujos objetos são guardados como linhas de uma tabela.\n\n```java\n@Entity\npublic class Avaliacao {\n    @Id @GeneratedValue\n    private Long id;          // chave primária\n    private Integer estrelas; // coluna\n    private String comentario;\n    @ManyToOne\n    private Topico topico;    // chave estrangeira topico_id\n}\n```\n\nConceitos de OOP (B3.1) que aparecem aqui: **classe**, **objeto**, **atributos privados** (encapsulamento), **construtor**, **getters**.",
+      "referencias": null,
+      "topicos": [
+        {
+          "titulo": "Classe x objeto",
+          "dicaDiagnostico": "Nota baixa: lacuna de B3.1. Usar a analogia planta da casa (classe) x casa construída (objeto)."
+        },
+        {
+          "titulo": "Encapsulamento (private + getters)",
+          "dicaDiagnostico": "Nota baixa: mostrar o que quebra quando qualquer um altera um atributo diretamente."
+        },
+        {
+          "titulo": "Mapeamento classe -> tabela (@Entity, @Id)",
+          "dicaDiagnostico": "Nota baixa: abrir o H2 Console e ver a tabela AVALIACAO lado a lado com a classe."
+        },
+        {
+          "titulo": "Relacionamentos (@ManyToOne, @OneToMany)",
+          "dicaDiagnostico": "Nota baixa: lacuna de A3.1/A3.2 (chave estrangeira). Desenhar as tabelas aula, secao, topico."
+        }
+      ]
+    },
+    {
+      "titulo": "2.4 Repository: a porta para o banco",
+      "conteudo": "O **Repository** é a única camada que fala com o banco.\n\n```java\npublic interface AvaliacaoRepository extends JpaRepository<Avaliacao, Long> {\n    List<Avaliacao> findByTopicoIdOrderByCriadoEmDesc(Long topicoId);\n}\n```\n\nÉ só uma **interface**. O Spring Data cria a implementação e gera o SQL **a partir do nome do método**.\n`save`, `findById`, `findAll` e `deleteById` já vêm prontos.\n\nVeja no console da API o SQL que ele gera (`select ... from avaliacao where topico_id=?`).",
+      "referencias": "O Cormen não trata de arquitetura de software: a Parte 2 desta aula está fora do livro. Uma ponte que vale contar:\n\n| Assunto | Onde |\n|---|---|\n| Como o banco acha uma linha por id rápido (índices em árvores B) | Cap. 18 (*B-Trees*) |",
+      "topicos": [
+        {
+          "titulo": "Papel do Repository (só acesso a dados)",
+          "dicaDiagnostico": "Nota baixa: reforçar a divisão de responsabilidades com a analogia do restaurante."
+        },
+        {
+          "titulo": "Interface e implementação gerada pelo Spring",
+          "dicaDiagnostico": "Nota baixa: lacuna em interfaces (B3.2). Mostrar uma interface simples implementada à mão."
+        },
+        {
+          "titulo": "SQL gerado a partir do nome do método",
+          "dicaDiagnostico": "Nota baixa: lacuna em SQL (A3.3). Escrever o SELECT equivalente à mão no H2 Console."
+        }
+      ]
+    },
+    {
+      "titulo": "2.5 Service: as regras de negócio",
+      "conteudo": "O **Service** decide. Ele recebe dados do Controller, aplica as regras e usa o Repository.\n\nRegras deste projeto:\n- Uma avaliação tem de **0 a 5** estrelas.\n- Só dá para avaliar um tópico que **existe**.\n- Não existem duas aulas com o **mesmo número**.\n\nQuando uma regra é quebrada, o Service lança uma **exceção** (`DadosInvalidosException`), e um tratador transforma isso em HTTP 400.\n\n**Injeção de dependência:** o Service recebe o Repository pelo construtor. Quem cria e entrega os objetos é o Spring.",
+      "referencias": null,
+      "topicos": [
+        {
+          "titulo": "O que é regra de negócio",
+          "dicaDiagnostico": "Nota baixa: pedir que ele invente uma regra nova (ex.: no máximo 3 avaliações por dia) e diga onde ela iria."
+        },
+        {
+          "titulo": "Injeção de dependência pelo construtor",
+          "dicaDiagnostico": "Nota baixa: mostrar a versão sem Spring (new AvaliacaoRepository...) e por que ela é pior."
+        },
+        {
+          "titulo": "Exceções viram status HTTP",
+          "dicaDiagnostico": "Nota baixa: lacuna em exceções Java (try/catch, throw). Revisar com um exemplo isolado."
+        }
+      ]
+    },
+    {
+      "titulo": "2.6 DTO: o formato da conversa",
+      "conteudo": "Um **DTO** (Data Transfer Object) é o formato dos dados que entram e saem da API.\n\nPor que não devolver a Entity direto?\n1. **Segurança** — a Entity pode ter campos que o cliente não deve ver.\n2. **Formato** — a tela precisa de dados calculados (`ultimaNota`) que não existem na tabela.\n3. **Estabilidade** — mudar o banco não quebra quem usa a API.\n\n```java\npublic record NovaAvaliacaoDTO(Integer estrelas, String comentario) {}\n```\n\n`record` é uma classe Java compacta e imutável, ótima para DTOs.",
+      "referencias": null,
+      "topicos": [
+        {
+          "titulo": "Diferença entre DTO e Entity",
+          "dicaDiagnostico": "Nota baixa: comparar TopicoDTO e Topico lado a lado."
+        },
+        {
+          "titulo": "Por que não expor a Entity",
+          "dicaDiagnostico": "Nota baixa: mostrar o que aconteceria se a Entity tivesse um campo 'senha'."
+        },
+        {
+          "titulo": "record em Java",
+          "dicaDiagnostico": "Nota baixa: escrever a mesma classe com e sem record."
+        }
+      ]
+    },
+    {
+      "titulo": "2.7 Controller: a porta de entrada HTTP",
+      "conteudo": "O **Controller** recebe a requisição HTTP, chama o Service e devolve a resposta. Não tem regra de negócio.\n\n```java\n@RestController\n@RequestMapping(\"/api/topicos/{topicoId}/avaliacoes\")\npublic class AvaliacaoController {\n\n    @PostMapping\n    @ResponseStatus(HttpStatus.CREATED)\n    public AvaliacaoDTO avaliar(@PathVariable Long topicoId,\n                                @RequestBody NovaAvaliacaoDTO dto) {\n        return avaliacaoService.avaliar(topicoId, dto);\n    }\n}\n```\n\n- `@PathVariable` pega o `5` de `/api/topicos/5/avaliacoes`.\n- `@RequestBody` transforma o JSON do corpo num objeto Java.\n- O objeto devolvido vira JSON automaticamente.",
+      "referencias": null,
+      "topicos": [
+        {
+          "titulo": "Rotas e anotações (@GetMapping, @PostMapping...)",
+          "dicaDiagnostico": "Nota baixa: lacuna em HTTP (seção 2.2). Voltar lá antes."
+        },
+        {
+          "titulo": "@PathVariable e @RequestBody",
+          "dicaDiagnostico": "Nota baixa: chamar a API pelo Postman mudando o caminho e o corpo."
+        },
+        {
+          "titulo": "Controller sem regra de negócio",
+          "dicaDiagnostico": "Nota baixa: mostrar um Controller 'gordo' e refatorar junto para o Service."
+        }
+      ]
+    },
+    {
+      "titulo": "2.8 Segunda exposição: o caminho completo",
+      "conteudo": "Agora, de novo, o mesmo clique na estrela:\n\n1. O **navegador** envia `POST /api/topicos/5/avaliacoes` com `{\"estrelas\": 4}`.\n2. O **Controller** recebe, converte o JSON num `NovaAvaliacaoDTO` e chama o Service.\n3. O **Service** confere as regras e pede ao Repository o tópico 5.\n4. O **Repository** gera `SELECT` e depois `INSERT INTO avaliacao`.\n5. O banco devolve a linha salva como uma **Entity** `Avaliacao`.\n6. O Service converte a Entity num `AvaliacaoDTO`.\n7. O Controller devolve **201 Created** com o DTO em JSON.\n\nCompare sua nota aqui com a da seção 2.1.",
+      "referencias": null,
+      "topicos": [
+        {
+          "titulo": "Caminho completo de ida e volta",
+          "dicaDiagnostico": "Comparar com a nota da 2.1. Se não subiu, descobrir qual camada travou usando as notas de 2.2 a 2.7."
+        },
+        {
+          "titulo": "Por que separar em camadas",
+          "dicaDiagnostico": "Nota baixa: perguntar o que aconteceria se tudo ficasse num arquivo só com 5.000 linhas."
+        }
+      ]
+    },
+    {
+      "titulo": "3. Pilares da orientação a objetos com a API do Spotify",
+      "conteudo": "Vamos montar uma **playlist de verdade** na sua conta do Spotify com um programa em Java.\nO projeto é o `aulas-cc-spotify`, e cada pilar da orientação a objetos aparece numa parte dele.\n\n| Pilar | O que é | Onde está no projeto |\n|---|---|---|\n| **Abstração** | mostrar o *que* algo faz e esconder o *como* | `ServicoDeMusica`: o programa pede \"buscar músicas\" sem saber se é o Spotify de verdade ou o modo offline |\n| **Encapsulamento** | proteger o estado de um objeto e só deixar mudar pelas regras | `Playlist`: a lista de itens é privada; `adicionar()` recusa repetidas e respeita a duração máxima |\n| **Herança** | uma classe reaproveita e especializa outra | `Musica` e `EpisodioDePodcast` herdam de `ItemDeMidia` |\n| **Polimorfismo** | o mesmo chamado, comportamentos diferentes | `CriterioDeSelecao`: `SemConteudoExplicito`, `DuracaoMaxima`, `DoArtista`… o programa só chama `aceita(item)` |\n\n**O caminho de uma busca:**\n\n```\nAplicacao  ->  ServicoDeMusica.buscarMusicas(\"Djavan\")\n           ->  SpotifyServico  ->  GET https://api.spotify.com/v1/search?q=Djavan&type=track\n           <-  JSON  ->  objetos Musica  ->  Playlist.adicionar(...)\n           ->  POST /v1/me/playlists  e  POST /v1/playlists/{id}/items\n```\n\n**Login (OAuth):** o programa abre o navegador na página do Spotify; você autoriza; o Spotify devolve um código para `http://127.0.0.1:8888/callback`, e o programa troca esse código por um *token* de acesso.",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| OOP de uma classe (B3.1) e de várias classes (B3.2, HL) | Syllabus IB, B3 |\n| Busca, criar playlist, adicionar itens | [Documentação da Web API do Spotify](https://developer.spotify.com/documentation/web-api) |\n| Regras do modo de desenvolvimento (fev/2026) | [Guia de migração do Spotify](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide) |\n\nO Cormen não trata de orientação a objetos.",
+      "topicos": [
+        {
+          "titulo": "Abstração (interface ServicoDeMusica)",
+          "dicaDiagnostico": "Nota baixa: criar juntos uma interface pequena (ex.: Tocador) com duas implementações."
+        },
+        {
+          "titulo": "Encapsulamento (Playlist protege sua lista)",
+          "dicaDiagnostico": "Nota baixa: mostrar o que quebra se a lista fosse pública (itens repetidos, playlist longa demais)."
+        },
+        {
+          "titulo": "Herança (Musica e EpisodioDePodcast)",
+          "dicaDiagnostico": "Nota baixa: desenhar a hierarquia no quadro; perguntar o que é comum e o que é específico."
+        },
+        {
+          "titulo": "Polimorfismo (critérios de seleção)",
+          "dicaDiagnostico": "Nota baixa: pedir que ele escreva um critério novo (ex.: só músicas com 'love' no nome) sem mexer no resto."
+        },
+        {
+          "titulo": "Consumir uma API externa (HTTP + JSON)",
+          "dicaDiagnostico": "Nota baixa: abrir a resposta JSON da busca e localizar à mão os campos que viram atributos de Musica."
+        },
+        {
+          "titulo": "OAuth: login pelo Spotify",
+          "dicaDiagnostico": "Nota baixa: refazer o fluxo como uma história: pedir permissão, receber o código, trocar pelo token."
+        }
+      ]
+    }
+  ]
+}

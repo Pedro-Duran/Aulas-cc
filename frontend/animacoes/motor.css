@@ -1,0 +1,34 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap");
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #14161b; color: #eef0f4; font-family: Inter, "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+.player { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; user-select: none; }
+.palco { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.palco svg { width: 100%; height: 100%; display: block; }
+.legenda {
+    position: absolute; left: 50%; bottom: 3.5%; transform: translateX(-50%);
+    max-width: 86%; text-align: center; font-size: clamp(13px, 2.3vw, 22px); line-height: 1.35;
+    background: rgba(0, 0, 0, .72); padding: .35em .8em; border-radius: 8px; pointer-events: none;
+}
+.legenda:empty, .player.sem-legenda .legenda { display: none; }
+.capa { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 12%; pointer-events: none; }
+.capa span {
+    width: 84px; height: 84px; border-radius: 50%; background: rgba(91, 140, 255, .92);
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 30px rgba(0,0,0,.4);
+}
+.capa span::after { content: ""; border-left: 26px solid #fff; border-top: 16px solid transparent; border-bottom: 16px solid transparent; margin-left: 7px; }
+.player.tocando .capa, .player.iniciado .capa { display: none; }
+.barra { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #1b1e25; border-top: 1px solid #2c313c; font-size: 13px; }
+.barra button {
+    background: none; border: 1px solid #3a404d; color: #eef0f4; border-radius: 6px; height: 30px; min-width: 34px;
+    padding: 0 8px; cursor: pointer; font: inherit;
+}
+.barra button:hover { border-color: #5b8cff; }
+.barra button.ativo { background: #5b8cff; border-color: #5b8cff; }
+.tempo { font-variant-numeric: tabular-nums; color: #9aa3b2; min-width: 86px; }
+.trilho { position: relative; flex: 1; height: 26px; cursor: pointer; }
+.trilho .fundo { position: absolute; left: 0; right: 0; top: 11px; height: 4px; background: #343a46; border-radius: 4px; }
+.trilho .cheio { position: absolute; left: 0; top: 11px; height: 4px; background: #5b8cff; border-radius: 4px; }
+.trilho .marca { position: absolute; top: 7px; width: 2px; height: 12px; background: #6b7384; }
+.trilho .bolinha { position: absolute; top: 6px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; }
+.capitulo { color: #c9cfda; max-width: 32%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+select { background: #1b1e25; color: #eef0f4; border: 1px solid #3a404d; border-radius: 6px; height: 30px; font: inherit; }
