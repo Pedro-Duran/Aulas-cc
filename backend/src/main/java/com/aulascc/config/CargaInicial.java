@@ -12,13 +12,17 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Component;
 
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Comparator;
 
 /**
- * Ao subir, lê as aulas em src/main/resources/seed/*.json:
- *  - aula nova      -> cadastra inteira;
- *  - aula que existe -> atualiza só o texto e as referências das seções (as avaliações ficam).
+ * Ao subir, deixa o banco igual aos arquivos src/main/resources/seed/*.json:
+ *  - aula nova -> é criada;
+ *  - seção que mudou de aula no JSON -> muda de aula levando as avaliações;
+ *  - seções e tópicos novos são criados; os existentes têm texto, ordem e referências atualizados;
+ *  - seção que saiu de todos os JSONs -> é apagada.
  */
 @Component
 public class CargaInicial implements CommandLineRunner {
@@ -39,22 +43,31 @@ public class CargaInicial implements CommandLineRunner {
     public void run(String... args) throws Exception {
         Resource[] arquivos = new PathMatchingResourcePatternResolver().getResources("classpath*:seed/*.json");
         Arrays.sort(arquivos, Comparator.comparing(Resource::getFilename));
+        List<ImportarAulaDTO> aulas = new ArrayList<>();
         for (Resource arquivo : arquivos) {
             try (InputStream in = arquivo.getInputStream()) {
-                ImportarAulaDTO aula = objectMapper.readValue(in, ImportarAulaDTO.class);
-                if (!aulaRepository.existsByNumero(aula.numero())) {
-                    aulaService.importar(aula);
-                    log.info("Aula {} carregada de {}", aula.numero(), arquivo.getFilename());
-                } else {
-                    var r = aulaService.sincronizarConteudo(aula);
-                    if (r.mudouAlgo()) {
-                        log.info("Aula {} sincronizada com {}: {} seção(ões) nova(s), {} atualizada(s), "
-                                        + "{} tópico(s) novo(s), {} atualizado(s). Avaliações mantidas.",
-                                aula.numero(), arquivo.getFilename(), r.secoesNovas(), r.secoesAtualizadas(),
-                                r.topicosNovos(), r.topicosAtualizados());
-                    }
-                }
+                aulas.add(objectMapper.readValue(in, ImportarAulaDTO.class));
             }
+        }
+        // A ordem importa: primeiro todas as aulas existem, depois as seções mudam de aula,
+        // depois cada aula é atualizada e só no fim sai o que não está mais em nenhum JSON.
+        for (ImportarAulaDTO a : aulas) {
+            if (aulaService.garantirAula(a)) log.info("Aula {} criada", a.numero());
+        }
+        for (ImportarAulaDTO a : aulas) {
+            int n = aulaService.trazerSecoesDeOutrasAulas(a);
+            if (n > 0) log.info("Aula {}: {} seção(ões) vieram de outra aula, com as avaliações", a.numero(), n);
+        }
+        for (ImportarAulaDTO a : aulas) {
+            var r = aulaService.sincronizarConteudo(a);
+            if (r.mudouAlgo()) {
+                log.info("Aula {} sincronizada: {} seção(ões) nova(s), {} atualizada(s), {} tópico(s) novo(s), {} atualizado(s)",
+                        a.numero(), r.secoesNovas(), r.secoesAtualizadas(), r.topicosNovos(), r.topicosAtualizados());
+            }
+        }
+        for (ImportarAulaDTO a : aulas) {
+            List<String> removidas = aulaService.removerSecoesForaDoJson(a);
+            if (!removidas.isEmpty()) log.info("Aula {}: seções removidas: {}", a.numero(), removidas);
         }
     }
 }

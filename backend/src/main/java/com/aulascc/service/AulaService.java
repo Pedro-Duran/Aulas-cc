@@ -8,12 +8,14 @@ import com.aulascc.entity.Topico;
 import com.aulascc.exception.ConflitoException;
 import com.aulascc.exception.RecursoNaoEncontradoException;
 import com.aulascc.repository.AulaRepository;
+import com.aulascc.repository.SecaoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.stream.Stream;
 import java.util.List;
 import java.util.Objects;
 
@@ -31,10 +33,12 @@ public class AulaService {
     private static final Logger log = LoggerFactory.getLogger(AulaService.class);
 
     private final AulaRepository aulaRepository;
+    private final SecaoRepository secaoRepository;
 
-    // Injeção de dependência: o Spring cria o Repository e entrega aqui pelo construtor
-    public AulaService(AulaRepository aulaRepository) {
+    // Injeção de dependência: o Spring cria os Repositories e entrega aqui pelo construtor
+    public AulaService(AulaRepository aulaRepository, SecaoRepository secaoRepository) {
         this.aulaRepository = aulaRepository;
+        this.secaoRepository = secaoRepository;
     }
 
     @Transactional(readOnly = true)
@@ -136,15 +140,16 @@ public class AulaService {
             List<ImportarAulaDTO.Topico> topicosDoJson = s.topicos() == null ? List.of() : s.topicos();
 
             Secao secao = aula.getSecoes().stream()
-                    .filter(x -> x.getTitulo().equals(s.titulo())).findFirst().orElse(null);
+                    .filter(x -> s.temTitulo(x.getTitulo())).findFirst().orElse(null);
             if (secao == null) {
                 secao = new Secao(ordem, s.titulo(), s.conteudo(), s.referencias());
                 aula.adicionarSecao(secao);
                 secoesNovas++;
             } else if (!Objects.equals(secao.getConteudo(), s.conteudo())
                     || !Objects.equals(secao.getReferencias(), s.referencias())
+                    || !secao.getTitulo().equals(s.titulo())
                     || secao.getOrdem() != ordem) {
-                secao.atualizar(ordem, secao.getTitulo(), s.conteudo(), s.referencias());
+                secao.atualizar(ordem, s.titulo(), s.conteudo(), s.referencias());
                 secoesAtualizadas++;
             }
 
@@ -164,6 +169,48 @@ public class AulaService {
             }
         }
         return new ResumoSincronizacao(secoesNovas, secoesAtualizadas, topicosNovos, topicosAtualizados);
+    }
+
+    /** Cria a aula vazia, se ainda não existir (as seções entram depois, na sincronização). */
+    @Transactional
+    public boolean garantirAula(ImportarAulaDTO dto) {
+        if (aulaRepository.existsByNumero(dto.numero())) {
+            return false;
+        }
+        aulaRepository.save(new Aula(positivo(dto.numero(), "numero"),
+                textoObrigatorio(dto.titulo(), "titulo", 150), dto.data(), textoOpcional(dto.resumo(), "resumo", 1000)));
+        return true;
+    }
+
+    /**
+     * Seções que o JSON desta aula lista, mas que hoje estão em OUTRA aula, mudam de aula
+     * levando tópicos e avaliações junto. Devolve quantas mudaram.
+     */
+    @Transactional
+    public int trazerSecoesDeOutrasAulas(ImportarAulaDTO dto) {
+        Aula aula = aulaRepository.findByNumero(dto.numero()).orElseThrow();
+        if (dto.secoes() == null) return 0;
+        List<String> titulos = dto.secoes().stream()
+                .flatMap(s -> Stream.of(s.titulo(), s.tituloAnterior())).filter(Objects::nonNull).toList();
+        int movidas = 0;
+        for (Secao secao : secaoRepository.findByTituloIn(titulos)) {
+            if (!secao.getAula().getId().equals(aula.getId())) {
+                secaoRepository.moverParaAula(secao.getId(), aula.getId());
+                movidas++;
+            }
+        }
+        return movidas;
+    }
+
+    /** Apaga as seções desta aula que saíram do JSON (com seus tópicos e avaliações). Devolve quantas. */
+    @Transactional
+    public List<String> removerSecoesForaDoJson(ImportarAulaDTO dto) {
+        Aula aula = aulaRepository.findByNumero(dto.numero()).orElseThrow();
+        List<ImportarAulaDTO.Secao> doJson = dto.secoes() == null ? List.of() : dto.secoes();
+        List<Secao> sobrando = aula.getSecoes().stream()
+                .filter(x -> doJson.stream().noneMatch(s -> s.temTitulo(x.getTitulo()))).toList();
+        aula.getSecoes().removeAll(sobrando);   // orphanRemoval apaga do banco
+        return sobrando.stream().map(Secao::getTitulo).toList();
     }
 
     Aula encontrar(Long id) {

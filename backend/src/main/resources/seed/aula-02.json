@@ -1,0 +1,188 @@
+{
+  "numero": 2,
+  "titulo": "Arquitetura em camadas e orientação a objetos",
+  "data": null,
+  "resumo": "Protocolo HTTP, entidades, interfaces e os pilares da orientação a objetos, estudados no backend desta plataforma (Controller, Service, Repository, DTO, Entity) e num projeto Java com a API do Spotify. Rascunho: será refinado.",
+  "secoes": [
+    {
+      "titulo": "2.1 Primeira exposição: o projeto funcionando",
+      "conteudo": "Esta própria plataforma é o projeto que vamos estudar.\n\nQuando você clica numa estrela, acontece isto:\n\n```\nNavegador  --POST /api/topicos/5/avaliacoes {\"estrelas\":4}-->  Controller\nController --> Service (confere as regras: 0 a 5 estrelas, tópico existe)\nService    --> Repository (salva)\nRepository --> Banco H2 (INSERT INTO avaliacao ...)\n... e a resposta volta pelo mesmo caminho: Banco -> Repository -> Service -> Controller -> Navegador\n```\n\nNão precisa entender tudo agora. Só observe o caminho no console da API.",
+      "referencias": null,
+      "topicos": [
+        {
+          "titulo": "Visão geral do caminho da requisição",
+          "dicaDiagnostico": "Nota baixa aqui é esperada: é a primeira exposição. Compare com a nota da seção 2.8."
+        }
+      ]
+    },
+    {
+      "titulo": "2.2 HTTP: a conversa entre cliente e servidor",
+      "conteudo": "- O **cliente** (navegador, app) faz uma **requisição**; o **servidor** devolve uma **resposta**.\n- Requisição = **método** + **caminho** + cabeçalhos + corpo (JSON).\n- Resposta = **status** + cabeçalhos + corpo.\n\n| Método | Para quê | Exemplo |\n|---|---|---|\n| GET | buscar | `GET /api/aulas` |\n| POST | criar | `POST /api/topicos/5/avaliacoes` |\n| PUT | atualizar | `PUT /api/aulas/1` |\n| DELETE | apagar | `DELETE /api/aulas/1` |\n\n| Status | Significa |\n|---|---|\n| 200 OK / 201 Created / 204 No Content | deu certo |\n| 400 Bad Request | você mandou algo errado |\n| 404 Not Found | não existe |\n| 409 Conflict | conflito com uma regra (ex.: aula repetida) |\n| 500 | erro no servidor |",
+      "referencias": null,
+      "topicos": [
+        {
+          "titulo": "Requisição e resposta (cliente-servidor)",
+          "dicaDiagnostico": "Nota baixa: lacuna em A2.1/A2.2 (Networks). Mostrar a aba Network do navegador."
+        },
+        {
+          "titulo": "Métodos GET, POST, PUT, DELETE",
+          "dicaDiagnostico": "Nota baixa: relacionar com as 4 operações do CRUD."
+        },
+        {
+          "titulo": "Códigos de status",
+          "dicaDiagnostico": "Nota baixa: provocar erros de propósito (7 estrelas -> 400, aula 999 -> 404)."
+        },
+        {
+          "titulo": "JSON",
+          "dicaDiagnostico": "Nota baixa: comparar um objeto Java com o JSON equivalente."
+        }
+      ]
+    },
+    {
+      "titulo": "2.3 Entity: a classe que vira tabela",
+      "conteudo": "Uma **Entity** é uma classe Java cujos objetos são guardados como linhas de uma tabela.\n\n```java\n@Entity\npublic class Avaliacao {\n    @Id @GeneratedValue\n    private Long id;          // chave primária\n    private Integer estrelas; // coluna\n    private String comentario;\n    @ManyToOne\n    private Topico topico;    // chave estrangeira topico_id\n}\n```\n\nConceitos de OOP (B3.1) que aparecem aqui: **classe**, **objeto**, **atributos privados** (encapsulamento), **construtor**, **getters**.",
+      "referencias": null,
+      "topicos": [
+        {
+          "titulo": "Classe x objeto",
+          "dicaDiagnostico": "Nota baixa: lacuna de B3.1. Usar a analogia planta da casa (classe) x casa construída (objeto)."
+        },
+        {
+          "titulo": "Encapsulamento (private + getters)",
+          "dicaDiagnostico": "Nota baixa: mostrar o que quebra quando qualquer um altera um atributo diretamente."
+        },
+        {
+          "titulo": "Mapeamento classe -> tabela (@Entity, @Id)",
+          "dicaDiagnostico": "Nota baixa: abrir o H2 Console e ver a tabela AVALIACAO lado a lado com a classe."
+        },
+        {
+          "titulo": "Relacionamentos (@ManyToOne, @OneToMany)",
+          "dicaDiagnostico": "Nota baixa: lacuna de A3.1/A3.2 (chave estrangeira). Desenhar as tabelas aula, secao, topico."
+        }
+      ]
+    },
+    {
+      "titulo": "2.4 Repository: a porta para o banco",
+      "conteudo": "O **Repository** é a única camada que fala com o banco.\n\n```java\npublic interface AvaliacaoRepository extends JpaRepository<Avaliacao, Long> {\n    List<Avaliacao> findByTopicoIdOrderByCriadoEmDesc(Long topicoId);\n}\n```\n\nÉ só uma **interface**. O Spring Data cria a implementação e gera o SQL **a partir do nome do método**.\n`save`, `findById`, `findAll` e `deleteById` já vêm prontos.\n\nVeja no console da API o SQL que ele gera (`select ... from avaliacao where topico_id=?`).",
+      "referencias": "O Cormen não trata de arquitetura de software: a Parte 2 desta aula está fora do livro. Uma ponte que vale contar:\n\n| Assunto | Onde |\n|---|---|\n| Como o banco acha uma linha por id rápido (índices em árvores B) | Cap. 18 (*B-Trees*) |",
+      "topicos": [
+        {
+          "titulo": "Papel do Repository (só acesso a dados)",
+          "dicaDiagnostico": "Nota baixa: reforçar a divisão de responsabilidades com a analogia do restaurante."
+        },
+        {
+          "titulo": "Interface e implementação gerada pelo Spring",
+          "dicaDiagnostico": "Nota baixa: lacuna em interfaces (B3.2). Mostrar uma interface simples implementada à mão."
+        },
+        {
+          "titulo": "SQL gerado a partir do nome do método",
+          "dicaDiagnostico": "Nota baixa: lacuna em SQL (A3.3). Escrever o SELECT equivalente à mão no H2 Console."
+        }
+      ]
+    },
+    {
+      "titulo": "2.5 Service: as regras de negócio",
+      "conteudo": "O **Service** decide. Ele recebe dados do Controller, aplica as regras e usa o Repository.\n\nRegras deste projeto:\n- Uma avaliação tem de **0 a 5** estrelas.\n- Só dá para avaliar um tópico que **existe**.\n- Não existem duas aulas com o **mesmo número**.\n\nQuando uma regra é quebrada, o Service lança uma **exceção** (`DadosInvalidosException`), e um tratador transforma isso em HTTP 400.\n\n**Injeção de dependência:** o Service recebe o Repository pelo construtor. Quem cria e entrega os objetos é o Spring.",
+      "referencias": null,
+      "topicos": [
+        {
+          "titulo": "O que é regra de negócio",
+          "dicaDiagnostico": "Nota baixa: pedir que ele invente uma regra nova (ex.: no máximo 3 avaliações por dia) e diga onde ela iria."
+        },
+        {
+          "titulo": "Injeção de dependência pelo construtor",
+          "dicaDiagnostico": "Nota baixa: mostrar a versão sem Spring (new AvaliacaoRepository...) e por que ela é pior."
+        },
+        {
+          "titulo": "Exceções viram status HTTP",
+          "dicaDiagnostico": "Nota baixa: lacuna em exceções Java (try/catch, throw). Revisar com um exemplo isolado."
+        }
+      ]
+    },
+    {
+      "titulo": "2.6 DTO: o formato da conversa",
+      "conteudo": "Um **DTO** (Data Transfer Object) é o formato dos dados que entram e saem da API.\n\nPor que não devolver a Entity direto?\n1. **Segurança** — a Entity pode ter campos que o cliente não deve ver.\n2. **Formato** — a tela precisa de dados calculados (`ultimaNota`) que não existem na tabela.\n3. **Estabilidade** — mudar o banco não quebra quem usa a API.\n\n```java\npublic record NovaAvaliacaoDTO(Integer estrelas, String comentario) {}\n```\n\n`record` é uma classe Java compacta e imutável, ótima para DTOs.",
+      "referencias": null,
+      "topicos": [
+        {
+          "titulo": "Diferença entre DTO e Entity",
+          "dicaDiagnostico": "Nota baixa: comparar TopicoDTO e Topico lado a lado."
+        },
+        {
+          "titulo": "Por que não expor a Entity",
+          "dicaDiagnostico": "Nota baixa: mostrar o que aconteceria se a Entity tivesse um campo 'senha'."
+        },
+        {
+          "titulo": "record em Java",
+          "dicaDiagnostico": "Nota baixa: escrever a mesma classe com e sem record."
+        }
+      ]
+    },
+    {
+      "titulo": "2.7 Controller: a porta de entrada HTTP",
+      "conteudo": "O **Controller** recebe a requisição HTTP, chama o Service e devolve a resposta. Não tem regra de negócio.\n\n```java\n@RestController\n@RequestMapping(\"/api/topicos/{topicoId}/avaliacoes\")\npublic class AvaliacaoController {\n\n    @PostMapping\n    @ResponseStatus(HttpStatus.CREATED)\n    public AvaliacaoDTO avaliar(@PathVariable Long topicoId,\n                                @RequestBody NovaAvaliacaoDTO dto) {\n        return avaliacaoService.avaliar(topicoId, dto);\n    }\n}\n```\n\n- `@PathVariable` pega o `5` de `/api/topicos/5/avaliacoes`.\n- `@RequestBody` transforma o JSON do corpo num objeto Java.\n- O objeto devolvido vira JSON automaticamente.",
+      "referencias": null,
+      "topicos": [
+        {
+          "titulo": "Rotas e anotações (@GetMapping, @PostMapping...)",
+          "dicaDiagnostico": "Nota baixa: lacuna em HTTP (seção 2.2). Voltar lá antes."
+        },
+        {
+          "titulo": "@PathVariable e @RequestBody",
+          "dicaDiagnostico": "Nota baixa: chamar a API pelo Postman mudando o caminho e o corpo."
+        },
+        {
+          "titulo": "Controller sem regra de negócio",
+          "dicaDiagnostico": "Nota baixa: mostrar um Controller 'gordo' e refatorar junto para o Service."
+        }
+      ]
+    },
+    {
+      "titulo": "2.8 Segunda exposição: o caminho completo",
+      "conteudo": "Agora, de novo, o mesmo clique na estrela:\n\n1. O **navegador** envia `POST /api/topicos/5/avaliacoes` com `{\"estrelas\": 4}`.\n2. O **Controller** recebe, converte o JSON num `NovaAvaliacaoDTO` e chama o Service.\n3. O **Service** confere as regras e pede ao Repository o tópico 5.\n4. O **Repository** gera `SELECT` e depois `INSERT INTO avaliacao`.\n5. O banco devolve a linha salva como uma **Entity** `Avaliacao`.\n6. O Service converte a Entity num `AvaliacaoDTO`.\n7. O Controller devolve **201 Created** com o DTO em JSON.\n\nCompare sua nota aqui com a da seção 2.1.",
+      "referencias": null,
+      "topicos": [
+        {
+          "titulo": "Caminho completo de ida e volta",
+          "dicaDiagnostico": "Comparar com a nota da 2.1. Se não subiu, descobrir qual camada travou usando as notas de 2.2 a 2.7."
+        },
+        {
+          "titulo": "Por que separar em camadas",
+          "dicaDiagnostico": "Nota baixa: perguntar o que aconteceria se tudo ficasse num arquivo só com 5.000 linhas."
+        }
+      ]
+    },
+    {
+      "titulo": "2.9 Pilares da orientação a objetos com a API do Spotify",
+      "conteudo": "Vamos montar uma **playlist de verdade** na sua conta do Spotify com um programa em Java.\nO projeto é o `aulas-cc-spotify`, e cada pilar da orientação a objetos aparece numa parte dele.\n\n| Pilar | O que é | Onde está no projeto |\n|---|---|---|\n| **Abstração** | mostrar o *que* algo faz e esconder o *como* | `ServicoDeMusica`: o programa pede \"buscar músicas\" sem saber se é o Spotify de verdade ou o modo offline |\n| **Encapsulamento** | proteger o estado de um objeto e só deixar mudar pelas regras | `Playlist`: a lista de itens é privada; `adicionar()` recusa repetidas e respeita a duração máxima |\n| **Herança** | uma classe reaproveita e especializa outra | `Musica` e `EpisodioDePodcast` herdam de `ItemDeMidia` |\n| **Polimorfismo** | o mesmo chamado, comportamentos diferentes | `CriterioDeSelecao`: `SemConteudoExplicito`, `DuracaoMaxima`, `DoArtista`… o programa só chama `aceita(item)` |\n\n**O caminho de uma busca:**\n\n```\nAplicacao  ->  ServicoDeMusica.buscarMusicas(\"Djavan\")\n           ->  SpotifyServico  ->  GET https://api.spotify.com/v1/search?q=Djavan&type=track\n           <-  JSON  ->  objetos Musica  ->  Playlist.adicionar(...)\n           ->  POST /v1/me/playlists  e  POST /v1/playlists/{id}/items\n```\n\n**Login (OAuth):** o programa abre o navegador na página do Spotify; você autoriza; o Spotify devolve um código para `http://127.0.0.1:8888/callback`, e o programa troca esse código por um *token* de acesso.",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| OOP de uma classe (B3.1) e de várias classes (B3.2, HL) | Syllabus IB, B3 |\n| Busca, criar playlist, adicionar itens | [Documentação da Web API do Spotify](https://developer.spotify.com/documentation/web-api) |\n| Regras do modo de desenvolvimento (fev/2026) | [Guia de migração do Spotify](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide) |\n\nO Cormen não trata de orientação a objetos.",
+      "topicos": [
+        {
+          "titulo": "Abstração (interface ServicoDeMusica)",
+          "dicaDiagnostico": "Nota baixa: criar juntos uma interface pequena (ex.: Tocador) com duas implementações."
+        },
+        {
+          "titulo": "Encapsulamento (Playlist protege sua lista)",
+          "dicaDiagnostico": "Nota baixa: mostrar o que quebra se a lista fosse pública (itens repetidos, playlist longa demais)."
+        },
+        {
+          "titulo": "Herança (Musica e EpisodioDePodcast)",
+          "dicaDiagnostico": "Nota baixa: desenhar a hierarquia no quadro; perguntar o que é comum e o que é específico."
+        },
+        {
+          "titulo": "Polimorfismo (critérios de seleção)",
+          "dicaDiagnostico": "Nota baixa: pedir que ele escreva um critério novo (ex.: só músicas com 'love' no nome) sem mexer no resto."
+        },
+        {
+          "titulo": "Consumir uma API externa (HTTP + JSON)",
+          "dicaDiagnostico": "Nota baixa: abrir a resposta JSON da busca e localizar à mão os campos que viram atributos de Musica."
+        },
+        {
+          "titulo": "OAuth: login pelo Spotify",
+          "dicaDiagnostico": "Nota baixa: refazer o fluxo como uma história: pedir permissão, receber o código, trocar pelo token."
+        }
+      ],
+      "tituloAnterior": "3. Pilares da orientação a objetos com a API do Spotify"
+    }
+  ]
+}

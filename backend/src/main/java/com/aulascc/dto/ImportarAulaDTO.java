@@ -11,7 +11,12 @@ public record ImportarAulaDTO(
         String resumo,
         List<Secao> secoes
 ) {
-    public record Secao(String titulo, String conteudo, String referencias, List<Topico> topicos) {
+    /** tituloAnterior (opcional): o título que a seção tinha antes, para ela ser achada e renomeada. */
+    public record Secao(String titulo, String tituloAnterior, String conteudo, String referencias, List<Topico> topicos) {
+
+        public boolean temTitulo(String t) {
+            return t != null && (t.equals(titulo) || t.equals(tituloAnterior));
+        }
     }
 
     public record Topico(String titulo, String dicaDiagnostico) {
