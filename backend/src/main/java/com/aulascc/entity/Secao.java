@@ -1,8 +1,6 @@
 package com.aulascc.entity;
 
 import jakarta.persistence.*;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,6 +9,8 @@ import java.util.List;
 @Entity
 @Table(name = "secao")
 public class Secao {
+
+    private static final int TEXTO_LONGO = 1_000_000;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -22,13 +22,12 @@ public class Secao {
     @Column(nullable = false, length = 150)
     private String titulo;
 
-    /** Texto da seção em Markdown. */
-    // Texto longo: vira CLOB no Oracle e TEXT no PostgreSQL
-    @JdbcTypeCode(SqlTypes.LONG32VARCHAR)
+    /** Texto da seção em Markdown. Texto longo: o Hibernate escolhe o tipo de cada banco (CLOB no Oracle, varchar no PostgreSQL e no H2). */
+    @Column(length = TEXTO_LONGO)
     private String conteudo;
 
     /** Onde estudar o assunto (livro, capítulo, seção), em Markdown. */
-    @JdbcTypeCode(SqlTypes.LONG32VARCHAR)
+    @Column(length = TEXTO_LONGO)
     private String referencias;
 
     // Muitas seções pertencem a uma aula: aqui fica a chave estrangeira aula_id

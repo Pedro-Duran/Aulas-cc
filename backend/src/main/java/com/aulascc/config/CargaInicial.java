@@ -45,7 +45,16 @@ public class CargaInicial implements CommandLineRunner {
     }
 
     @Override
-    public void run(String... args) throws Exception {
+    public void run(String... args) {
+        // Se a carga falhar, o servidor continua no ar (só as aulas do seed não são atualizadas)
+        try {
+            carregar();
+        } catch (Exception e) {
+            log.error("Falha ao carregar as aulas de seed/*.json; o servidor segue no ar sem atualizá-las", e);
+        }
+    }
+
+    private void carregar() throws Exception {
         if (emailAluno == null || emailAluno.isBlank()) {
             log.info("AULASCC_SEED_ALUNO vazio: as aulas de seed/*.json não foram carregadas.");
             return;
