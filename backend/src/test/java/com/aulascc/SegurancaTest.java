@@ -73,6 +73,13 @@ class SegurancaTest {
     }
 
     @Test
+    void loginQueFalhaVoltaParaATelaDeEntrarSemErro500() throws Exception {
+        mvc.perform(get("/login/oauth2/code/github").param("code", "x").param("state", "y"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", "http://localhost:5500/#/entrar?erro=1"));
+    }
+
+    @Test
     void papeisEPreCadastroLigado() throws Exception {
         mvc.perform(get("/api/eu").with(como(tutor))).andExpect(jsonPath("$.papel").value("TUTOR"));
         // O Daniel foi pré-cadastrado pela carga inicial e o login no GitHub ligou a conta ao mesmo usuário

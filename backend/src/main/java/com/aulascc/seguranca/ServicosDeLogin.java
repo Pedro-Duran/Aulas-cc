@@ -1,6 +1,8 @@
 package com.aulascc.seguranca;
 
 import com.aulascc.service.UsuarioService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
@@ -29,6 +31,8 @@ import java.util.Map;
 @Component
 public class ServicosDeLogin {
 
+    private static final Logger log = LoggerFactory.getLogger(ServicosDeLogin.class);
+
     private final UsuarioService usuarioService;
     private final OidcUserService google = new OidcUserService();
     private final DefaultOAuth2UserService github = new DefaultOAuth2UserService();
@@ -51,19 +55,25 @@ public class ServicosDeLogin {
         OAuth2User pessoa = github.loadUser(pedido);
         String token = pedido.getAccessToken().getTokenValue();
 
+        // Se a consulta falhar, o login segue sem e-mail (a pessoa entra como aluno, sem ligação por e-mail)
         String email = null;
         boolean verificado = false;
-        List<Map<String, Object>> emails = apiGithub.get().uri("/user/emails")
-                .header("Authorization", "Bearer " + token)
-                .header("Accept", "application/vnd.github+json")
-                .retrieve().body(new ParameterizedTypeReference<List<Map<String, Object>>>() { });
-        if (emails != null) {
-            for (Map<String, Object> e : emails) {
-                if (Boolean.TRUE.equals(e.get("primary"))) {
-                    email = (String) e.get("email");
-                    verificado = Boolean.TRUE.equals(e.get("verified"));
+        try {
+            List<Map<String, Object>> emails = apiGithub.get().uri("/user/emails")
+                    .header("Authorization", "Bearer " + token)
+                    .header("Accept", "application/vnd.github+json")
+                    .header("User-Agent", "aulas-cc")
+                    .retrieve().body(new ParameterizedTypeReference<List<Map<String, Object>>>() { });
+            if (emails != null) {
+                for (Map<String, Object> e : emails) {
+                    if (Boolean.TRUE.equals(e.get("primary"))) {
+                        email = (String) e.get("email");
+                        verificado = Boolean.TRUE.equals(e.get("verified"));
+                    }
                 }
             }
+        } catch (RuntimeException e) {
+            log.warn("Não consegui ler os e-mails do GitHub ({}); seguindo sem e-mail", e.getMessage());
         }
         if (pessoa.getName() == null) {
             throw new OAuth2AuthenticationException(new OAuth2Error("sem_id", "O GitHub não informou o id da conta.", null));
