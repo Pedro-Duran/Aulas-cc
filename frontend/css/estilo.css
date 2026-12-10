@@ -201,3 +201,5 @@ textarea {
     .estrelas { grid-row: auto; grid-column: 1; }
     .conteudo { padding: 1rem; }
 }
+/* Painéis interativos (mais altos que as animações) */
+.video.alto { aspect-ratio: auto; height: 1400px; background: #f6f4ef; }

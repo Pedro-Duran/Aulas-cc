@@ -6,3 +6,4 @@ dados/
 .vscode/
 node_modules/
 logs/
+out/

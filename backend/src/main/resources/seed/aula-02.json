@@ -1,188 +1,143 @@
 {
   "numero": 2,
-  "titulo": "Arquitetura em camadas e orientação a objetos",
+  "titulo": "Os pilares da orientação a objetos na prática",
   "data": null,
-  "resumo": "Protocolo HTTP, entidades, interfaces e os pilares da orientação a objetos, estudados no backend desta plataforma (Controller, Service, Repository, DTO, Entity) e num projeto Java com a API do Spotify. Rascunho: será refinado.",
+  "resumo": "Classe, atributo e método; OOP como forma de organização e responsabilidade única; encapsulamento, interface, herança, abstração e polimorfismo com o estudo de Stanford dos gêmeos veganos e onívoros.",
   "secoes": [
     {
-      "titulo": "2.1 Primeira exposição: o projeto funcionando",
-      "conteudo": "Esta própria plataforma é o projeto que vamos estudar.\n\nQuando você clica numa estrela, acontece isto:\n\n```\nNavegador  --POST /api/topicos/5/avaliacoes {\"estrelas\":4}-->  Controller\nController --> Service (confere as regras: 0 a 5 estrelas, tópico existe)\nService    --> Repository (salva)\nRepository --> Banco H2 (INSERT INTO avaliacao ...)\n... e a resposta volta pelo mesmo caminho: Banco -> Repository -> Service -> Controller -> Navegador\n```\n\nNão precisa entender tudo agora. Só observe o caminho no console da API.",
-      "referencias": null,
+      "titulo": "2.1 Relembrando: classe, atributo e método",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
+      "conteudo": "**Uma classe é a ficha em branco; um objeto é a ficha preenchida.** A classe diz que todo gêmeo tem nome, data de nascimento e medidas; cada gêmeo do estudo é um objeto feito a partir dela.\n\n| Conceito | No estudo | Em Java |\n|---|---|---|\n| Classe | o modelo de \"gêmeo do estudo\" | `class Gemeo` |\n| Objeto | a Ana Almeida, a Bia Almeida | `new GemeoVegano(ficha)` |\n| Atributo | o que cada gêmeo **tem** | `nome`, `nascimento`, `medidasPorSemana` |\n| Método | o que ele **faz** ou **responde** | `variacao(Indicador.LDL)`, `podeComer(Alimento.OVO)` |\n\n```java\npublic abstract class Gemeo {\n    private final String nome;                      // atributo\n    private final LocalDate nascimento;             // atributo\n    private final TreeMap<Integer, Medidas> medidasPorSemana = new TreeMap<>();\n\n    public double variacao(Indicador i) {           // método\n        return medidasPorSemana.lastEntry().getValue().valor(i)\n             - medidasPorSemana.firstEntry().getValue().valor(i);\n    }\n}\n```",
       "topicos": [
         {
-          "titulo": "Visão geral do caminho da requisição",
-          "dicaDiagnostico": "Nota baixa aqui é esperada: é a primeira exposição. Compare com a nota da seção 2.8."
+          "titulo": "Classe × objeto",
+          "dicaDiagnostico": "Nota baixa: pedir que ele modele um livro da estante e crie três objetos dele."
+        },
+        {
+          "titulo": "Atributo",
+          "dicaDiagnostico": "Nota baixa: listar o que um objeto 'tem' em três exemplos do dia a dia."
+        },
+        {
+          "titulo": "Método",
+          "dicaDiagnostico": "Nota baixa: separar, numa classe pronta, o que é dado e o que é comportamento."
         }
       ]
     },
     {
-      "titulo": "2.2 HTTP: a conversa entre cliente e servidor",
-      "conteudo": "- O **cliente** (navegador, app) faz uma **requisição**; o **servidor** devolve uma **resposta**.\n- Requisição = **método** + **caminho** + cabeçalhos + corpo (JSON).\n- Resposta = **status** + cabeçalhos + corpo.\n\n| Método | Para quê | Exemplo |\n|---|---|---|\n| GET | buscar | `GET /api/aulas` |\n| POST | criar | `POST /api/topicos/5/avaliacoes` |\n| PUT | atualizar | `PUT /api/aulas/1` |\n| DELETE | apagar | `DELETE /api/aulas/1` |\n\n| Status | Significa |\n|---|---|\n| 200 OK / 201 Created / 204 No Content | deu certo |\n| 400 Bad Request | você mandou algo errado |\n| 404 Not Found | não existe |\n| 409 Conflict | conflito com uma regra (ex.: aula repetida) |\n| 500 | erro no servidor |",
-      "referencias": null,
+      "titulo": "2.2 OOP é um jeito de se organizar",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
+      "conteudo": "**Uma estante pode ser organizada por cor, título, autor ou gênero.** Nenhuma forma é \"a certa\": cada uma facilita uma busca. Código orientado a objetos é organizado por **responsabilidade**: cada classe guarda junto os dados e as regras de um assunto.\n\n**Princípio da responsabilidade única (SRP):** uma classe deve ter **um só motivo para mudar**, ou seja, responder a um único ator (Robert C. Martin).\n\n| Classe | Ator que pede mudanças | Exemplo |\n|---|---|---|\n| `Estudo` | coordenação científica | \"agora exigimos exame de sangue na inscrição\" |\n| `Painel` | analistas de dados | \"quero a média por sexo\" |\n| `Gemeo` e subclasses | nutricionistas | \"o vegano também não pode ultraprocessados\" |",
       "topicos": [
         {
-          "titulo": "Requisição e resposta (cliente-servidor)",
-          "dicaDiagnostico": "Nota baixa: lacuna em A2.1/A2.2 (Networks). Mostrar a aba Network do navegador."
+          "titulo": "OOP como forma de organização",
+          "dicaDiagnostico": "Nota baixa: voltar à estante e pedir três critérios de organização com prós e contras."
         },
         {
-          "titulo": "Métodos GET, POST, PUT, DELETE",
-          "dicaDiagnostico": "Nota baixa: relacionar com as 4 operações do CRUD."
-        },
-        {
-          "titulo": "Códigos de status",
-          "dicaDiagnostico": "Nota baixa: provocar erros de propósito (7 estrelas -> 400, aula 999 -> 404)."
-        },
-        {
-          "titulo": "JSON",
-          "dicaDiagnostico": "Nota baixa: comparar um objeto Java com o JSON equivalente."
+          "titulo": "Responsabilidade única (um ator por classe)",
+          "dicaDiagnostico": "Nota baixa: listar os atores de um sistema que ele conhece e quem pediria cada mudança."
         }
       ]
     },
     {
-      "titulo": "2.3 Entity: a classe que vira tabela",
-      "conteudo": "Uma **Entity** é uma classe Java cujos objetos são guardados como linhas de uma tabela.\n\n```java\n@Entity\npublic class Avaliacao {\n    @Id @GeneratedValue\n    private Long id;          // chave primária\n    private Integer estrelas; // coluna\n    private String comentario;\n    @ManyToOne\n    private Topico topico;    // chave estrangeira topico_id\n}\n```\n\nConceitos de OOP (B3.1) que aparecem aqui: **classe**, **objeto**, **atributos privados** (encapsulamento), **construtor**, **getters**.",
-      "referencias": null,
+      "titulo": "2.3 O caso: o estudo dos gêmeos",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
+      "conteudo": "**O estudo de Stanford comparou dieta vegana e onívora em gêmeos idênticos, que têm a mesma genética.** É o estudo do documentário *Você é o que você come: as dietas dos gêmeos* (Netflix, 2024).\n\n- 22 pares (44 pessoas), sorteados: **um vegano e um onívoro por par**;\n- 8 semanas, com medidas nas semanas 0, 4 e 8 (LDL, insulina, peso, vitamina B12…);\n- LDL médio: veganos de 110,7 para 95,5 mg/dL; onívoros de 118,5 para 116,1 mg/dL.\n\n**Gancho:** os créditos do documentário mostram quanta gente mexe nesses dados. O dado só vale se cada par estiver completo, com as mesmas medidas, nos mesmos momentos. **Quem garante isso?**",
       "topicos": [
         {
-          "titulo": "Classe x objeto",
-          "dicaDiagnostico": "Nota baixa: lacuna de B3.1. Usar a analogia planta da casa (classe) x casa construída (objeto)."
-        },
-        {
-          "titulo": "Encapsulamento (private + getters)",
-          "dicaDiagnostico": "Nota baixa: mostrar o que quebra quando qualquer um altera um atributo diretamente."
-        },
-        {
-          "titulo": "Mapeamento classe -> tabela (@Entity, @Id)",
-          "dicaDiagnostico": "Nota baixa: abrir o H2 Console e ver a tabela AVALIACAO lado a lado com a classe."
-        },
-        {
-          "titulo": "Relacionamentos (@ManyToOne, @OneToMany)",
-          "dicaDiagnostico": "Nota baixa: lacuna de A3.1/A3.2 (chave estrangeira). Desenhar as tabelas aula, secao, topico."
+          "titulo": "Por que gêmeos idênticos e por que pares completos",
+          "dicaDiagnostico": "Nota baixa: perguntar o que se perde comparando um vegano com um onívoro qualquer."
         }
       ]
     },
     {
-      "titulo": "2.4 Repository: a porta para o banco",
-      "conteudo": "O **Repository** é a única camada que fala com o banco.\n\n```java\npublic interface AvaliacaoRepository extends JpaRepository<Avaliacao, Long> {\n    List<Avaliacao> findByTopicoIdOrderByCriadoEmDesc(Long topicoId);\n}\n```\n\nÉ só uma **interface**. O Spring Data cria a implementação e gera o SQL **a partir do nome do método**.\n`save`, `findById`, `findAll` e `deleteById` já vêm prontos.\n\nVeja no console da API o SQL que ele gera (`select ... from avaliacao where topico_id=?`).",
-      "referencias": "O Cormen não trata de arquitetura de software: a Parte 2 desta aula está fora do livro. Uma ponte que vale contar:\n\n| Assunto | Onde |\n|---|---|\n| Como o banco acha uma linha por id rápido (índices em árvores B) | Cap. 18 (*B-Trees*) |",
+      "titulo": "2.4 Encapsulamento: uma porta só, com as regras dentro",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
+      "conteudo": "<div class=\"video\"><iframe src=\"animacoes/encapsulamento-gemeos.html\" title=\"Encapsulamento: o cadastro dos gêmeos\" loading=\"lazy\" allowfullscreen></iframe></div>\n\n**Encapsular é esconder os dados de um objeto e só permitir mudanças pelos métodos que conhecem as regras.**\n\n**A história:** um produtor quer um famoso no documentário e o cadastra direto na lista de participantes, sem o gêmeo. Depois, alguém acha o gêmeo e o digita à mão, sem passar pelos requisitos.\n\n**O jeito certo:** `estudo.inscreverPar(fichaA, fichaB)` recebe os dois juntos e confere tudo antes de gravar: mesmo par no registro, idênticos confirmados, maiores de 18, termo assinado, medidas da semana 0. Depois sorteia a dieta, gera o código e grava os dois ligados.\n\n```java\npublic class Estudo {\n    private final List<ParDeGemeos> pares = new ArrayList<>();\n    public ParDeGemeos inscreverPar(Ficha a, Ficha b) { /* confere, sorteia, grava */ }\n    public List<ParDeGemeos> pares() { return List.copyOf(pares); }   // só leitura\n}\n```\n\n**Painel dos analistas** (compare as três abas; [abrir em tela cheia](exemplos/gemeos/index.html)):\n\n<div class=\"video alto\"><iframe src=\"exemplos/gemeos/index.html\" title=\"Painel do estudo dos gêmeos\" loading=\"lazy\"></iframe></div>\n\n| Aba | Como o defeito aparece |\n|---|---|\n| Armengo 1: famoso sem par | 45 participantes, **22,5 pares**, código `null`, gêmeo `undefined`, variações `NaN` |\n| Armengo 2: o conserto manual | Gabriel sem semana 0, termo e nascimento; ninguém sorteou dieta; **a média de LDL dos onívoros vira NaN**, e a contagem volta a ser redonda (23), escondendo o problema |",
       "topicos": [
         {
-          "titulo": "Papel do Repository (só acesso a dados)",
-          "dicaDiagnostico": "Nota baixa: reforçar a divisão de responsabilidades com a analogia do restaurante."
+          "titulo": "Encapsulamento: atributos privados + métodos com regras",
+          "dicaDiagnostico": "Nota baixa: tirar o private da lista no exemplo e mostrar o que passa a ser possível."
         },
         {
-          "titulo": "Interface e implementação gerada pelo Spring",
-          "dicaDiagnostico": "Nota baixa: lacuna em interfaces (B3.2). Mostrar uma interface simples implementada à mão."
+          "titulo": "O armengo 1 (gêmeo sem par)",
+          "dicaDiagnostico": "Nota baixa: pedir que ele aponte a linha de código que causou o defeito."
         },
         {
-          "titulo": "SQL gerado a partir do nome do método",
-          "dicaDiagnostico": "Nota baixa: lacuna em SQL (A3.3). Escrever o SELECT equivalente à mão no H2 Console."
+          "titulo": "O armengo 2 (conserto manual com dados faltando)",
+          "dicaDiagnostico": "Nota baixa: listar os requisitos que o Gabriel pulou e o efeito de cada um no painel."
         }
       ]
     },
     {
-      "titulo": "2.5 Service: as regras de negócio",
-      "conteudo": "O **Service** decide. Ele recebe dados do Controller, aplica as regras e usa o Repository.\n\nRegras deste projeto:\n- Uma avaliação tem de **0 a 5** estrelas.\n- Só dá para avaliar um tópico que **existe**.\n- Não existem duas aulas com o **mesmo número**.\n\nQuando uma regra é quebrada, o Service lança uma **exceção** (`DadosInvalidosException`), e um tratador transforma isso em HTTP 400.\n\n**Injeção de dependência:** o Service recebe o Repository pelo construtor. Quem cria e entrega os objetos é o Spring.",
-      "referencias": null,
+      "titulo": "2.5 Interface: o que o painel pode perguntar",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
+      "conteudo": "**Uma interface é um contrato de métodos, sem implementação.** O painel quer perguntas fixas que qualquer participante saiba responder.\n\n```java\npublic interface Participante {\n    String nome();\n    String dieta();\n    double medida(Indicador indicador, int semana);\n    double variacao(Indicador indicador);\n    boolean podeComer(Alimento alimento);\n    double aderencia(List<Alimento> refeicoes);\n}\n```\n\n`GemeoVegano` e `GemeoOnivoro` implementam `Participante`; o `Painel` recebe `List<Participante>` e compara **sem nenhum `if` sobre a dieta**. A interface é a tomada: o aparelho funciona em qualquer tomada no padrão.",
       "topicos": [
         {
-          "titulo": "O que é regra de negócio",
-          "dicaDiagnostico": "Nota baixa: pedir que ele invente uma regra nova (ex.: no máximo 3 avaliações por dia) e diga onde ela iria."
-        },
-        {
-          "titulo": "Injeção de dependência pelo construtor",
-          "dicaDiagnostico": "Nota baixa: mostrar a versão sem Spring (new AvaliacaoRepository...) e por que ela é pior."
-        },
-        {
-          "titulo": "Exceções viram status HTTP",
-          "dicaDiagnostico": "Nota baixa: lacuna em exceções Java (try/catch, throw). Revisar com um exemplo isolado."
+          "titulo": "Interface como contrato",
+          "dicaDiagnostico": "Nota baixa: escrever uma implementação de mentira de Participante, com valores fixos."
         }
       ]
     },
     {
-      "titulo": "2.6 DTO: o formato da conversa",
-      "conteudo": "Um **DTO** (Data Transfer Object) é o formato dos dados que entram e saem da API.\n\nPor que não devolver a Entity direto?\n1. **Segurança** — a Entity pode ter campos que o cliente não deve ver.\n2. **Formato** — a tela precisa de dados calculados (`ultimaNota`) que não existem na tabela.\n3. **Estabilidade** — mudar o banco não quebra quem usa a API.\n\n```java\npublic record NovaAvaliacaoDTO(Integer estrelas, String comentario) {}\n```\n\n`record` é uma classe Java compacta e imutável, ótima para DTOs.",
-      "referencias": null,
+      "titulo": "2.6 Herança: o que todo gêmeo tem em comum",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
+      "conteudo": "**Herança evita repetir o que é comum.** Nome, nascimento, medidas e `variacao()` ficam em `Gemeo`; cada subclasse escreve só o que muda.\n\n```java\npublic final class GemeoVegano extends Gemeo {\n    @Override public String dieta() { return \"vegano\"; }\n    @Override public boolean podeComer(Alimento a) { return !a.origemAnimal() && !a.ultraprocessado(); }\n}\n```\n\n**Teste do \"é um\":** um `GemeoVegano` é um `Gemeo`? Sim. Um `ParDeGemeos` é um `Gemeo`? Não, ele **tem** dois (composição). A interface diz **o que** responder; a classe mãe também entrega **como**.",
       "topicos": [
         {
-          "titulo": "Diferença entre DTO e Entity",
-          "dicaDiagnostico": "Nota baixa: comparar TopicoDTO e Topico lado a lado."
+          "titulo": "Herança (extends, @Override)",
+          "dicaDiagnostico": "Nota baixa: mover um método repetido das subclasses para a classe mãe, junto com ele."
         },
         {
-          "titulo": "Por que não expor a Entity",
-          "dicaDiagnostico": "Nota baixa: mostrar o que aconteceria se a Entity tivesse um campo 'senha'."
-        },
-        {
-          "titulo": "record em Java",
-          "dicaDiagnostico": "Nota baixa: escrever a mesma classe com e sem record."
+          "titulo": "Herança × composição (é um × tem um)",
+          "dicaDiagnostico": "Nota baixa: classificar dez pares de classes com o teste do 'é um'."
         }
       ]
     },
     {
-      "titulo": "2.7 Controller: a porta de entrada HTTP",
-      "conteudo": "O **Controller** recebe a requisição HTTP, chama o Service e devolve a resposta. Não tem regra de negócio.\n\n```java\n@RestController\n@RequestMapping(\"/api/topicos/{topicoId}/avaliacoes\")\npublic class AvaliacaoController {\n\n    @PostMapping\n    @ResponseStatus(HttpStatus.CREATED)\n    public AvaliacaoDTO avaliar(@PathVariable Long topicoId,\n                                @RequestBody NovaAvaliacaoDTO dto) {\n        return avaliacaoService.avaliar(topicoId, dto);\n    }\n}\n```\n\n- `@PathVariable` pega o `5` de `/api/topicos/5/avaliacoes`.\n- `@RequestBody` transforma o JSON do corpo num objeto Java.\n- O objeto devolvido vira JSON automaticamente.",
-      "referencias": null,
+      "titulo": "2.7 Abstração: mostrar só o que importa",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
+      "conteudo": "**Abstrair é esconder detalhes e expor só o que quem usa precisa.**\n\n1. `Gemeo` é **abstrata**: não existe gêmeo sem dieta no estudo, então `new Gemeo(...)` não compila.\n2. O `Painel` só conhece `Participante`: todo participante é \"alguém com nome, dieta e medidas\".\n\n**Encapsulamento × abstração:** encapsulamento **protege** (quem pode mexer); abstração **simplifica** (o que precisa ser visto).",
       "topicos": [
         {
-          "titulo": "Rotas e anotações (@GetMapping, @PostMapping...)",
-          "dicaDiagnostico": "Nota baixa: lacuna em HTTP (seção 2.2). Voltar lá antes."
+          "titulo": "Classe abstrata",
+          "dicaDiagnostico": "Nota baixa: perguntar por que não faz sentido instanciar Gemeo."
         },
         {
-          "titulo": "@PathVariable e @RequestBody",
-          "dicaDiagnostico": "Nota baixa: chamar a API pelo Postman mudando o caminho e o corpo."
-        },
-        {
-          "titulo": "Controller sem regra de negócio",
-          "dicaDiagnostico": "Nota baixa: mostrar um Controller 'gordo' e refatorar junto para o Service."
+          "titulo": "Diferença entre abstração e encapsulamento",
+          "dicaDiagnostico": "Nota baixa: dar exemplos do carro (pedais × motor lacrado) e voltar ao estudo."
         }
       ]
     },
     {
-      "titulo": "2.8 Segunda exposição: o caminho completo",
-      "conteudo": "Agora, de novo, o mesmo clique na estrela:\n\n1. O **navegador** envia `POST /api/topicos/5/avaliacoes` com `{\"estrelas\": 4}`.\n2. O **Controller** recebe, converte o JSON num `NovaAvaliacaoDTO` e chama o Service.\n3. O **Service** confere as regras e pede ao Repository o tópico 5.\n4. O **Repository** gera `SELECT` e depois `INSERT INTO avaliacao`.\n5. O banco devolve a linha salva como uma **Entity** `Avaliacao`.\n6. O Service converte a Entity num `AvaliacaoDTO`.\n7. O Controller devolve **201 Created** com o DTO em JSON.\n\nCompare sua nota aqui com a da seção 2.1.",
-      "referencias": null,
+      "titulo": "2.8 Polimorfismo: a mesma pergunta, respostas diferentes",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
+      "conteudo": "**Polimorfismo é chamar o mesmo método em objetos diferentes e cada um responder do seu jeito.**\n\n1. **\"Pode comer ovo?\"** `p.podeComer(Alimento.OVO)` dá `false` para veganos e `true` para onívoros, na mesma linha de código.\n2. **Aderência escrita uma vez:** `aderencia()` está em `Gemeo` e chama `podeComer()`. Com o mesmo diário (feijão, ovo, tofu, frango, biscoito recheado), o vegano tem 40% e o onívoro 80%.\n3. **Dieta nova sem mexer no painel:** criar `GemeoPescetariano extends Gemeo`; `Painel` e `aderencia` não mudam.\n4. **Indicadores que se leem ao contrário:** LDL caindo é bom, B12 caindo é ruim; `Indicador.melhorQue()` resolve.\n5. **Sobrecarga:** mesmo nome, parâmetros diferentes (polimorfismo de compilação).",
       "topicos": [
         {
-          "titulo": "Caminho completo de ida e volta",
-          "dicaDiagnostico": "Comparar com a nota da 2.1. Se não subiu, descobrir qual camada travou usando as notas de 2.2 a 2.7."
+          "titulo": "Polimorfismo com sobrescrita (podeComer)",
+          "dicaDiagnostico": "Nota baixa: trocar o tipo da variável (Participante × GemeoVegano) e prever o que imprime."
         },
         {
-          "titulo": "Por que separar em camadas",
-          "dicaDiagnostico": "Nota baixa: perguntar o que aconteceria se tudo ficasse num arquivo só com 5.000 linhas."
+          "titulo": "Template method (aderencia chama podeComer)",
+          "dicaDiagnostico": "Nota baixa: seguir à mão a chamada aderencia → podeComer para cada dieta."
+        },
+        {
+          "titulo": "Estender sem quebrar (GemeoPescetariano)",
+          "dicaDiagnostico": "Nota baixa: fazer o exercício juntos e conferir que o Painel não mudou."
         }
       ]
     },
     {
-      "titulo": "2.9 Pilares da orientação a objetos com a API do Spotify",
-      "conteudo": "Vamos montar uma **playlist de verdade** na sua conta do Spotify com um programa em Java.\nO projeto é o `aulas-cc-spotify`, e cada pilar da orientação a objetos aparece numa parte dele.\n\n| Pilar | O que é | Onde está no projeto |\n|---|---|---|\n| **Abstração** | mostrar o *que* algo faz e esconder o *como* | `ServicoDeMusica`: o programa pede \"buscar músicas\" sem saber se é o Spotify de verdade ou o modo offline |\n| **Encapsulamento** | proteger o estado de um objeto e só deixar mudar pelas regras | `Playlist`: a lista de itens é privada; `adicionar()` recusa repetidas e respeita a duração máxima |\n| **Herança** | uma classe reaproveita e especializa outra | `Musica` e `EpisodioDePodcast` herdam de `ItemDeMidia` |\n| **Polimorfismo** | o mesmo chamado, comportamentos diferentes | `CriterioDeSelecao`: `SemConteudoExplicito`, `DuracaoMaxima`, `DoArtista`… o programa só chama `aceita(item)` |\n\n**O caminho de uma busca:**\n\n```\nAplicacao  ->  ServicoDeMusica.buscarMusicas(\"Djavan\")\n           ->  SpotifyServico  ->  GET https://api.spotify.com/v1/search?q=Djavan&type=track\n           <-  JSON  ->  objetos Musica  ->  Playlist.adicionar(...)\n           ->  POST /v1/me/playlists  e  POST /v1/playlists/{id}/items\n```\n\n**Login (OAuth):** o programa abre o navegador na página do Spotify; você autoriza; o Spotify devolve um código para `http://127.0.0.1:8888/callback`, e o programa troca esse código por um *token* de acesso.",
-      "referencias": "| Assunto | Onde |\n|---|---|\n| OOP de uma classe (B3.1) e de várias classes (B3.2, HL) | Syllabus IB, B3 |\n| Busca, criar playlist, adicionar itens | [Documentação da Web API do Spotify](https://developer.spotify.com/documentation/web-api) |\n| Regras do modo de desenvolvimento (fev/2026) | [Guia de migração do Spotify](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide) |\n\nO Cormen não trata de orientação a objetos.",
+      "titulo": "2.9 Fechamento e exercícios",
+      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
+      "conteudo": "**Encapsulamento protege, interface combina, herança reaproveita, abstração simplifica e polimorfismo deixa crescer.**\n\n| Pilar | Pergunta que ele responde no estudo |\n|---|---|\n| Encapsulamento | Como garantir que nenhum gêmeo entra sem par? |\n| Interface | O que o painel pode perguntar a qualquer participante? |\n| Herança | Onde fica o que vegano e onívoro têm em comum? |\n| Abstração | O que o painel precisa saber, e o que pode ignorar? |\n| Polimorfismo | Como a mesma pergunta dá respostas diferentes por dieta? |\n\n**Exercícios** (no README de `exemplos/aula-02-gemeos`): criar `GemeoPescetariano`; recusar fichas com nomes iguais; tentar `new GemeoOnivoro(...)` fora do pacote e explicar o erro.",
       "topicos": [
         {
-          "titulo": "Abstração (interface ServicoDeMusica)",
-          "dicaDiagnostico": "Nota baixa: criar juntos uma interface pequena (ex.: Tocador) com duas implementações."
-        },
-        {
-          "titulo": "Encapsulamento (Playlist protege sua lista)",
-          "dicaDiagnostico": "Nota baixa: mostrar o que quebra se a lista fosse pública (itens repetidos, playlist longa demais)."
-        },
-        {
-          "titulo": "Herança (Musica e EpisodioDePodcast)",
-          "dicaDiagnostico": "Nota baixa: desenhar a hierarquia no quadro; perguntar o que é comum e o que é específico."
-        },
-        {
-          "titulo": "Polimorfismo (critérios de seleção)",
-          "dicaDiagnostico": "Nota baixa: pedir que ele escreva um critério novo (ex.: só músicas com 'love' no nome) sem mexer no resto."
-        },
-        {
-          "titulo": "Consumir uma API externa (HTTP + JSON)",
-          "dicaDiagnostico": "Nota baixa: abrir a resposta JSON da busca e localizar à mão os campos que viram atributos de Musica."
-        },
-        {
-          "titulo": "OAuth: login pelo Spotify",
-          "dicaDiagnostico": "Nota baixa: refazer o fluxo como uma história: pedir permissão, receber o código, trocar pelo token."
+          "titulo": "Os quatro pilares no mesmo exemplo",
+          "dicaDiagnostico": "Nota baixa: pedir que ele preencha a tabela de cabeça na próxima aula."
         }
-      ],
-      "tituloAnterior": "3. Pilares da orientação a objetos com a API do Spotify"
+      ]
     }
   ]
 }
