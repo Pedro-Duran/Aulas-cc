@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadastro dos gêmeos sem e com encapsulamento</title>
+<link rel="stylesheet" href="interativo.css">
+<style>
+    .banco { border: 1px solid var(--linha); border-radius: 8px; overflow-x: auto; }
+    .banco table { border-collapse: collapse; width: 100%; font-size: 12px; }
+    .banco th, .banco td { padding: 4px 7px; text-align: left; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+    .banco th { background: #faf8f3; color: var(--suave); font-weight: 600; font-size: 11px; }
+    .banco td.ok { color: var(--ok); }
+    .banco td.nulo { color: var(--erro); background: var(--erro-claro); font-family: "JetBrains Mono", Consolas, monospace; font-weight: 600; }
+    .banco tr.nova td { animation: pisca 1.2s ease-out; }
+    .banco tr.nova.boa td:not(.nulo) { background: #f1f8f4; }
+    .banco tr.mais td { color: var(--suave); font-style: italic; }
+    .v { color: var(--vegano); } .o { color: var(--onivoro); }
+    @keyframes pisca { from { background: #fff3c4; } }
+    .titulo-banco { display: flex; justify-content: space-between; align-items: baseline; }
+    .contagem { font-size: 12px; color: var(--suave); font-variant-numeric: tabular-nums; }
+    .contagem b.ruim { color: var(--erro); }
+</style>
+</head>
+<body>
+<div class="lados">
+    <section class="lado">
+        <span class="selo ruim">🔓 Sem encapsulamento: qualquer um grava no banco</span>
+<pre><span class="kw">public class</span> Estudo {
+    <span class="kw">public</span> List&lt;Participante&gt; participantes
+        = <span class="kw">new</span> ArrayList&lt;&gt;();  <span class="cm">// aberta</span>
+}
+
+<span class="cm">// Armengue 1: o famoso, direto no banco</span>
+<span class="ruim">estudo.participantes.add(</span>
+<span class="ruim">    new Participante("Rafael Lima"));</span>
+
+<span class="cm">// Armengue 2: o gêmeo, com tudo certo,</span>
+<span class="cm">// mas sem dizer quem é o irmão dele</span>
+<span class="ruim">estudo.participantes.add(</span>
+<span class="ruim">    new Participante("Gabriel Lima",</span>
+<span class="ruim">        ONIVORO, nascimento, termo,</span>
+<span class="ruim">        medidasSemana0));</span></pre>
+        <div class="botoes">
+            <button data-lado="A" data-acao="armengue1">Armengue 1: add(rafael)</button>
+            <button data-lado="A" data-acao="armengue2">Armengue 2: add(gabriel)</button>
+            <button class="reiniciar" data-lado="A" data-acao="reset">↺ reiniciar</button>
+        </div>
+        <div class="log" id="logA"></div>
+        <div class="titulo-banco"><span class="rotulo">Banco: tabela participante</span><span class="contagem" id="contA"></span></div>
+        <div class="banco"><table><thead><tr><th>par</th><th>nome</th><th>dieta</th><th>nasc.</th><th>termo</th><th>sem. 0</th></tr></thead><tbody id="bancoA"></tbody></table></div>
+    </section>
+
+    <section class="lado">
+        <span class="selo bom">🔒 Com encapsulamento: uma porta só, com as regras</span>
+<pre><span class="kw">public class</span> Estudo {
+  <span class="kw">private final</span> List&lt;ParDeGemeos&gt; pares
+      = <span class="kw">new</span> ArrayList&lt;&gt;();  <span class="cm">// fechada</span>
+
+  <span class="kw">public</span> ParDeGemeos inscreverPar(
+          Ficha a, Ficha b) {
+    <span class="kw">if</span> (a == <span class="kw">null</span> || b == <span class="kw">null</span>)
+      <span class="kw">throw new</span> IllegalArgumentException(
+        <span class="bom">"O par precisa dos dois gêmeos"</span>);
+    exigirCompleta(a); <span class="cm">// nascimento,</span>
+    exigirCompleta(b); <span class="cm">// termo, semana 0</span>
+    ParDeGemeos par = sortearDietas(a, b);
+    pares.add(par); <span class="cm">// os dois, ligados</span>
+    <span class="kw">return</span> par;
+  }
+}</pre>
+        <div class="botoes">
+            <button data-lado="B" data-acao="semPar">inscreverPar(rafael, null)</button>
+            <button data-lado="B" data-acao="incompleto">inscreverPar(rafaelSemDados, gabriel)</button>
+            <button data-lado="B" data-acao="certo">inscreverPar(rafael, gabriel)</button>
+            <button data-lado="B" data-acao="porFora">estudo.pares.add(...)</button>
+            <button class="reiniciar" data-lado="B" data-acao="reset">↺ reiniciar</button>
+        </div>
+        <div class="log" id="logB"></div>
+        <div class="titulo-banco"><span class="rotulo">Banco: tabela participante</span><span class="contagem" id="contB"></span></div>
+        <div class="banco"><table><thead><tr><th>par</th><th>nome</th><th>dieta</th><th>nasc.</th><th>termo</th><th>sem. 0</th></tr></thead><tbody id="bancoB"></tbody></table></div>
+    </section>
+</div>
+<script>
+// Cada linha: { par, nome, dieta, nascimento, termo, semana0 }. null = campo vazio no banco.
+const OK = "✓";
+const INICIAIS = () => [
+    { par: "PAR-01", nome: "Ana Almeida", dieta: "vegano", nascimento: OK, termo: OK, semana0: OK },
+    { par: "PAR-01", nome: "Bia Almeida", dieta: "onívoro", nascimento: OK, termo: OK, semana0: OK },
+    { par: "PAR-02", nome: "Caio Barros", dieta: "onívoro", nascimento: OK, termo: OK, semana0: OK },
+    { par: "PAR-02", nome: "Davi Barros", dieta: "vegano", nascimento: OK, termo: OK, semana0: OK },
+];
+const OUTROS = 40; // os outros 20 pares, que não mudam
+const banco = { A: INICIAIS(), B: INICIAIS() };
+const novas = { A: new Set(), B: new Set() };
+
+function celula(v, classeOk = "") {
+    return v === null ? `<td class="nulo">null</td>` : `<td class="${classeOk}">${v}</td>`;
+}
+
+function desenhar(lado) {
+    const linhas = banco[lado];
+    const corpo = linhas.map((l, i) => {
+        const nova = novas[lado].has(i);
+        const temDefeito = Object.values(l).some((v) => v === null);
+        const dieta = l.dieta === null ? celula(null) : `<td class="${l.dieta === "vegano" ? "v" : "o"}">${l.dieta}</td>`;
+        return `<tr class="${nova ? "nova" : ""}${nova && !temDefeito ? " boa" : ""}">${celula(l.par)}${celula(l.nome)}${dieta}` +
+            `${celula(l.nascimento, "ok")}${celula(l.termo, "ok")}${celula(l.semana0, "ok")}</tr>`;
+    }).join("");
+    document.getElementById("banco" + lado).innerHTML =
+        corpo + `<tr class="mais"><td colspan="6">… e mais ${OUTROS} participantes (os outros 20 pares)</td></tr>`;
+    // O painel conta pares dividindo participantes por 2: é assim que o defeito se esconde
+    const total = linhas.length + OUTROS;
+    const semPar = linhas.filter((l) => l.par === null).length;
+    const pares = total / 2;
+    document.getElementById("cont" + lado).innerHTML =
+        `${total} participantes · <b class="${semPar ? "ruim" : ""}">${String(pares).replace(".", ",")} pares</b>` +
+        (semPar ? ` · <b class="ruim">${semPar} sem par</b>` : "");
+    novas[lado].clear();
+}
+
+function registrar(lado, msg, cls) {
+    const log = document.getElementById("log" + lado);
+    const linha = document.createElement("div");
+    linha.className = cls;
+    linha.textContent = msg;
+    log.prepend(linha);
+    while (log.children.length > 4) log.lastChild.remove();
+}
+
+function gravar(lado, ...linhas) {
+    for (const l of linhas) {
+        banco[lado].push(l);
+        novas[lado].add(banco[lado].length - 1);
+    }
+    desenhar(lado);
+}
+
+const tem = (lado, nome) => banco[lado].some((l) => l.nome === nome);
+
+const acoes = {
+    armengue1() {
+        if (tem("A", "Rafael Lima")) { registrar("A", "> o Rafael já está lá (sozinho)", "neutro"); return; }
+        gravar("A", { par: null, nome: "Rafael Lima", dieta: null, nascimento: null, termo: null, semana0: null });
+        registrar("A", "> participantes.add(rafael): aceito! Só o nome, o resto ficou null", "ruim");
+    },
+    armengue2() {
+        if (tem("A", "Gabriel Lima")) { registrar("A", "> o Gabriel já está lá (sem par)", "neutro"); return; }
+        gravar("A", { par: null, nome: "Gabriel Lima", dieta: "onívoro", nascimento: OK, termo: OK, semana0: OK });
+        registrar("A", "> participantes.add(gabriel): aceito! Dados certos, mas comparado com quem?", "ruim");
+    },
+    semPar() {
+        registrar("B", "IllegalArgumentException: O par precisa dos dois gêmeos. Nada foi gravado.", "bom");
+    },
+    incompleto() {
+        registrar("B", "IllegalArgumentException: Ficha de Rafael Lima incompleta (nascimento, termo, semana 0). Nada foi gravado.", "bom");
+    },
+    certo() {
+        if (tem("B", "Rafael Lima")) { registrar("B", "IllegalStateException: Rafael Lima já está inscrito.", "bom"); return; }
+        const rafaelVegano = Math.random() < 0.5;
+        const dieta = (vegano) => (vegano ? "vegano" : "onívoro");
+        gravar("B",
+            { par: "PAR-23", nome: "Rafael Lima", dieta: dieta(rafaelVegano), nascimento: OK, termo: OK, semana0: OK },
+            { par: "PAR-23", nome: "Gabriel Lima", dieta: dieta(!rafaelVegano), nascimento: OK, termo: OK, semana0: OK });
+        registrar("B", `> par PAR-23 gravado: os dois juntos, conferidos, dieta sorteada (Rafael ficou ${dieta(rafaelVegano)})`, "bom");
+    },
+    porFora() {
+        registrar("B", "javac: pares has private access in Estudo (nem compila)", "bom");
+    },
+};
+
+document.querySelectorAll("button[data-acao]").forEach((b) => b.addEventListener("click", () => {
+    const { lado, acao } = b.dataset;
+    if (acao === "reset") {
+        banco[lado] = INICIAIS();
+        document.getElementById("log" + lado).innerHTML = "";
+        desenhar(lado);
+        return;
+    }
+    acoes[acao]();
+}));
+desenhar("A");
+desenhar("B");
+</script>
+<script src="interativo.js"></script>
+</body>
+</html>

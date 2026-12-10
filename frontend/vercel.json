@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/api/:caminho*", "destination": "https://aulas-cc-api.onrender.com/api/:caminho*" },
+    { "source": "/oauth2/:caminho*", "destination": "https://aulas-cc-api.onrender.com/oauth2/:caminho*" },
+    { "source": "/login/:caminho*", "destination": "https://aulas-cc-api.onrender.com/login/:caminho*" },
+    { "source": "/logout", "destination": "https://aulas-cc-api.onrender.com/logout" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+    ] }
+  ]
+}

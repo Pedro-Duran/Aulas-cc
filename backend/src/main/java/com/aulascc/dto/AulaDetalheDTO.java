@@ -10,6 +10,8 @@ public record AulaDetalheDTO(
         String titulo,
         LocalDate data,
         String resumo,
+        Long alunoId,
+        String alunoNome,
         List<SecaoDTO> secoes
 ) {
 }

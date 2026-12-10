@@ -15,13 +15,10 @@ body { margin: 0; background: var(--fundo); color: var(--tinta); font: 14px/1.45
 header { padding: 14px 20px 0; }
 h1 { font-size: 19px; margin: 0 0 2px; }
 .sub { color: var(--suave); font-size: 13px; }
-.abas { display: flex; gap: 6px; margin: 12px 0 0; flex-wrap: wrap; }
-.abas button { border: 1px solid var(--linha); background: var(--papel); border-radius: 8px 8px 0 0; padding: 8px 14px; font: inherit; cursor: pointer; color: var(--suave); }
-.abas button.ativa { color: var(--tinta); font-weight: 600; border-bottom-color: var(--papel); box-shadow: inset 0 3px 0 var(--cor-aba, #4a6cf7); }
-.abas button[data-modo="metodo"] { --cor-aba: var(--ok); }
-.abas button[data-modo="armengo1"], .abas button[data-modo="armengo2"] { --cor-aba: var(--erro); }
-main { background: var(--papel); border-top: 1px solid var(--linha); padding: 14px 20px 20px; min-height: calc(100vh - 92px); }
-.historia { border-left: 4px solid var(--ok); background: #f1f8f4; padding: 8px 12px; border-radius: 0 8px 8px 0; margin-bottom: 14px; }
+main { background: var(--papel); border-top: 1px solid var(--linha); margin-top: 12px; padding: 14px 20px 20px; }
+.kpi small { display: block; color: var(--erro); font-size: 11px; font-weight: 600; }
+.etiqueta { display: inline-block; font-size: 10.5px; font-weight: 700; color: #fff; background: var(--erro); border-radius: 99px; padding: 0 6px; margin-left: 4px; }
+.historia { border-left: 4px solid var(--erro); background: var(--erro-claro); padding: 8px 12px; border-radius: 0 8px 8px 0; margin-bottom: 14px; }
 .historia.ruim { border-color: var(--erro); background: var(--erro-claro); }
 .historia code { background: rgba(0,0,0,.06); padding: 0 4px; border-radius: 4px; }
 .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 14px; }
@@ -31,7 +28,7 @@ main { background: var(--papel); border-top: 1px solid var(--linha); padding: 14
 .kpi.quebrado { border-color: var(--erro); background: var(--erro-claro); }
 .kpi.quebrado b { color: var(--erro); }
 .grade { display: grid; grid-template-columns: minmax(330px, 0.9fr) 1.6fr; gap: 16px; align-items: start; }
-.lista { border: 1px solid var(--linha); border-radius: 10px; overflow: auto; max-height: 640px; }
+.lista { border: 1px solid var(--linha); border-radius: 10px; overflow: auto; }
 table { border-collapse: collapse; width: 100%; }
 th, td { padding: 5px 8px; text-align: left; border-bottom: 1px solid var(--linha); white-space: nowrap; }
 th { background: #faf8f3; font-size: 12px; color: var(--suave); position: sticky; top: 0; }
@@ -70,7 +67,7 @@ svg text { font-family: inherit; }
 .req li.nao { color: var(--erro); }
 .legenda { display: flex; gap: 14px; font-size: 12px; color: var(--suave); }
 .legenda i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 4px; }
-@media (max-width: 1000px) { .grade { grid-template-columns: 1fr; } .lista { max-height: 250px; } .kpis { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 1000px) { .grade { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 640px) { .graficos, .fichas { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -78,14 +75,9 @@ svg text { font-family: inherit; }
 <header>
   <h1>Estudo dos gêmeos: painel dos analistas</h1>
   <div class="sub">Dados fictícios, na faixa do estudo de Stanford (22 pares de gêmeos idênticos, 8 semanas, um vegano e um onívoro por par). Medidas nas semanas 0, 4 e 8.</div>
-  <nav class="abas">
-    <button data-modo="metodo">✓ Cadastro pelo método</button>
-    <button data-modo="armengo1">✗ Armengo 1: famoso sem par</button>
-    <button data-modo="armengo2">✗ Armengo 2: o conserto manual</button>
-  </nav>
 </header>
 <main>
-  <div class="historia" id="historia"></div>
+  <div class="historia" id="historia">Este painel lê o banco do estudo. Os 22 pares entraram por <code>estudo.inscreverPar(fichaA, fichaB)</code>. Dois registros entraram <b>por fora</b>, gravados direto no banco, e estão <b style="color:var(--erro)">em vermelho</b>, assim como os números que eles estragaram. Clique numa linha para ver os detalhes.</div>
   <div class="kpis" id="kpis"></div>
   <div class="grade">
     <div class="lista"><table><thead><tr><th>Par</th><th>Vegano</th><th>Onívoro</th><th class="num">ΔLDL V</th><th class="num">ΔLDL O</th></tr></thead><tbody id="linhas"></tbody></table></div>
@@ -145,34 +137,20 @@ const PARES = SOBRENOMES.map((sob, k) => {
   };
 });
 
-// O que entrou "por fora", direto na planilha/banco, sem passar pelo método
-const FAMOSO = { nome: "Rafael Lima (famoso)", nascimento: null, zigosidade: null, termo: null, dieta: null, medidas: {},
-  obs: "cadastrado pela produção para avisar que ele vai participar" };
-const GEMEO_ACHADO = { nome: "Gabriel Lima", nascimento: null, zigosidade: "não informado", termo: null, dieta: "onívoro",
-  medidas: { 4: { ldl: 131.2, insulina: 11.4, peso: 81.3, b12: 498 }, 8: { ldl: 128.9, insulina: 11.9, peso: 81.0, b12: 505 } },
-  obs: "achado depois e cadastrado à mão na semana 4" };
+// O que entrou "por fora", direto no banco, sem passar por estudo.inscreverPar(...)
+const FAMOSO = { nome: "Rafael Lima", nascimento: null, zigosidade: null, termo: null, dieta: null, medidas: {},
+  obs: "armengue 1: gravado direto no banco pela produção, só com o nome" };
+const GEMEO_ACHADO = { nome: "Gabriel Lima", nascimento: "1991-06-14", zigosidade: "idênticos (informado)", termo: "assinado", dieta: "onívoro",
+  medidas: { 0: { ldl: 133.0, insulina: 11.1, peso: 81.6, b12: 492 }, 4: { ldl: 131.2, insulina: 11.4, peso: 81.3, b12: 498 }, 8: { ldl: 128.9, insulina: 11.9, peso: 81.0, b12: 505 } },
+  obs: "armengue 2: gravado direto no banco com tudo certo, menos a ligação com o irmão" };
 
-// ---------------- Cenários ----------------
-const CENARIOS = {
-  metodo: {
-    ruim: false,
-    historia: `Todo participante entrou por <code>estudo.inscreverPar(fichaA, fichaB)</code>. O método só aceita os dois gêmeos juntos, confere os requisitos, sorteia quem fica vegano e gera o código do par. O painel nunca vê um gêmeo sozinho, então cada comparação é sempre "um irmão contra o outro".`,
-    pares: () => PARES,
-    selecionado: "PAR-01",
-  },
-  armengo1: {
-    ruim: true,
-    historia: `Um produtor quis garantir o famoso no documentário e inseriu <b>Rafael Lima</b> direto na tabela de participantes (<code>participantes.add(rafael)</code>), sem o gêmeo, sem dieta, sem medidas. O painel agrupa por código de par, e o Rafael não tem par: aparece um "par" de uma pessoa só, e a contagem de pares vira 22,5.`,
-    pares: () => [...PARES, { codigo: null, situacao: "???", vegano: null, onivoro: null, avulso: FAMOSO }],
-    selecionado: null,
-  },
-  armengo2: {
-    ruim: true,
-    historia: `Na semana 4 alguém achou o gêmeo, <b>Gabriel Lima</b>, e o cadastrou à mão no mesmo "par" do Rafael. Só que esse cadastro não passou pelos requisitos: não tem a semana 0, não tem termo nem data de nascimento, ninguém sorteou dieta (o Rafael continua sem nenhuma) e o Gabriel foi digitado como onívoro. Resultado: o par não tem gêmeo vegano, nenhuma variação dá para calcular, e a média de <b>todos</b> os onívoros vira <b>NaN</b>. Repare que a contagem de pares voltou a ser um número redondo (23): o defeito ficou mais difícil de ver, não sumiu.`,
-    pares: () => [...PARES, { codigo: "PAR-23?", situacao: "consertado à mão", vegano: null, onivoro: GEMEO_ACHADO, avulso: FAMOSO, manual: true }],
-    selecionado: "PAR-23?",
-  },
-};
+// O banco como o painel o enxerga: 22 pares + 2 registros avulsos
+const REGISTROS = [
+  ...PARES,
+  { codigo: null, chave: "armengue1", armengue: 1, situacao: "sem par", vegano: null, onivoro: null, avulso: FAMOSO },
+  { codigo: null, chave: "armengue2", armengue: 2, situacao: "sem par", vegano: null, onivoro: GEMEO_ACHADO, avulso: null },
+];
+const chave = (p) => p.chave ?? p.codigo;
 
 // ---------------- Cálculos (como um painel "ingênuo" faria) ----------------
 const delta = (f, ind) => (f && f.medidas[8] && f.medidas[0] ? f.medidas[8][ind] - f.medidas[0][ind]
@@ -184,44 +162,41 @@ function participantes(pares) {
   return pares.flatMap((p) => [p.vegano, p.onivoro, p.avulso].filter(Boolean));
 }
 
-let modo = "metodo", sel = "PAR-01";
+let sel = "armengue1";
 
 function render() {
-  const c = CENARIOS[modo];
-  const pares = c.pares();
-  document.querySelectorAll(".abas button").forEach((b) => b.classList.toggle("ativa", b.dataset.modo === modo));
-  const h = document.getElementById("historia");
-  h.className = "historia" + (c.ruim ? " ruim" : ""); h.innerHTML = c.historia;
-
+  const pares = REGISTROS;
   const todos = participantes(pares);
   const nPares = todos.length / 2;  // o painel supõe que todo participante tem par
+  const semPar = pares.filter((p) => p.armengue).length;
   const concluidos = pares.filter((p) => p.situacao === "concluído").length;
-  const dV = media(todos.filter((f) => f.dieta === "vegano").map((f) => delta(f, "ldl")).filter((x) => !Number.isNaN(x) || modo !== "metodo"));
+  const veganos = todos.filter((f) => f.dieta === "vegano");
   const onis = todos.filter((f) => f.dieta === "onívoro");
-  const dO = media(onis.map((f) => delta(f, "ldl")));
+  const ok = (x) => !Number.isNaN(x);
+  const dV = media(veganos.map((f) => delta(f, "ldl")).filter(ok));
+  const dO = media(onis.map((f) => delta(f, "ldl")).filter(ok));
+  const onisSemPar = onis.filter((f) => f === GEMEO_ACHADO).length;
   const semDieta = todos.filter((f) => !f.dieta).length;
-  const k = (valor, rotulo, quebrado) => `<div class="kpi${quebrado ? " quebrado" : ""}"><b>${valor}</b><span>${rotulo}</span></div>`;
+  const k = (valor, rotulo, aviso) => `<div class="kpi${aviso ? " quebrado" : ""}"><b>${valor}</b><span>${rotulo}</span>${aviso ? `<small>${aviso}</small>` : ""}</div>`;
   document.getElementById("kpis").innerHTML =
-    k(Number.isInteger(nPares) ? nPares : String(nPares).replace(".", ","), "pares (participantes ÷ 2)", !Number.isInteger(nPares)) +
-    k(todos.length, "participantes", todos.length !== 44) +
-    k(concluidos, "pares concluíram", false) +
-    k(semDieta ? `${semDieta}` : "0", "participantes sem dieta", semDieta > 0) +
-    k(fmt(dV), "ΔLDL médio, veganos (mg/dL)", Number.isNaN(dV)) +
-    k(fmt(dO), "ΔLDL médio, onívoros (mg/dL)", Number.isNaN(dO));
+    k(String(nPares).replace(".", ","), "pares (participantes ÷ 2)", semPar ? `parece certo, mas ${semPar} pessoas não têm par` : "") +
+    k(todos.length, "participantes", todos.length !== 44 ? "deveriam ser 44" : "") +
+    k(concluidos, "pares concluíram", "") +
+    k(semDieta, "participantes sem dieta", semDieta ? "ninguém sorteou a dieta" : "") +
+    k(fmt(dV), "ΔLDL médio, veganos (mg/dL)", "") +
+    k(fmt(dO), "ΔLDL médio, onívoros (mg/dL)", onisSemPar ? `inclui ${onisSemPar} onívoro sem par` : "");
 
-  if (!sel || !pares.some((p) => (p.codigo ?? "—") === sel)) sel = c.selecionado ?? "—";
   document.getElementById("linhas").innerHTML = pares.map((p) => {
-    const cod = p.codigo ?? "—";
-    const defeito = !p.vegano || !p.onivoro;
-    const nomeV = p.vegano ? p.vegano.nome.split(" ")[0] : (p.avulso && !p.onivoro ? p.avulso.nome : "undefined");
-    const nomeO = p.onivoro ? p.onivoro.nome.split(" ")[0] : (p.avulso ? "undefined" : "—");
-    return `<tr data-cod="${cod}" class="${defeito ? "defeito" : ""}${cod === sel ? " sel" : ""}">
-      <td>${cod === "—" ? "<i>null</i>" : cod}</td><td class="v">${nomeV}</td><td class="o">${nomeO}</td>
+    const defeito = !!p.armengue;
+    const nomeV = p.vegano ? p.vegano.nome.split(" ")[0] : p.avulso ? `${p.avulso.nome} <small>(sem dieta)</small>` : "undefined";
+    const nomeO = p.onivoro ? (defeito ? p.onivoro.nome : p.onivoro.nome.split(" ")[0]) : "undefined";
+    const cod = p.codigo ?? `<i>null</i><span class="etiqueta">armengue ${p.armengue}</span>`;
+    return `<tr data-chave="${chave(p)}" class="${defeito ? "defeito" : ""}${chave(p) === sel ? " sel" : ""}">
+      <td>${cod}</td><td class="v">${nomeV}</td><td class="o">${nomeO}</td>
       <td class="num">${fmt(delta(p.vegano, "ldl"))}</td><td class="num">${fmt(delta(p.onivoro, "ldl"))}</td></tr>`;
   }).join("");
-  document.querySelectorAll("#linhas tr").forEach((tr) => (tr.onclick = () => { sel = tr.dataset.cod; render(); }));
-  detalhe(pares.find((p) => (p.codigo ?? "—") === sel));
-  document.querySelector("#linhas tr.sel")?.scrollIntoView({ block: "nearest" });
+  document.querySelectorAll("#linhas tr").forEach((tr) => (tr.onclick = () => { sel = tr.dataset.chave; render(); }));
+  detalhe(pares.find((p) => chave(p) === sel));
 }
 
 function fichaHTML(f, papel) {
@@ -238,7 +213,7 @@ function fichaHTML(f, papel) {
 
 function grafico(p) {
   const W = 430, H = 230, m = { l: 44, r: 34, t: 14, b: 30 };
-  const linhas = [[p.vegano, "var(--vegano)"], [p.onivoro, "var(--onivoro)"], [p.avulso && !p.onivoro && !p.vegano ? p.avulso : null, "#888"]]
+  const linhas = [[p.vegano, "var(--vegano)"], [p.onivoro, "var(--onivoro)"], [p.avulso, "#888"]]
     .filter(([f]) => f);
   const vals = linhas.flatMap(([f]) => Object.values(f.medidas).map((x) => x.ldl));
   let lo = Math.min(...vals, 90) - 5, hi = Math.max(...vals, 140) + 5;
@@ -258,7 +233,7 @@ function grafico(p) {
     const yb = H - m.b - 64;
     s += `<rect x="${m.l + 30}" y="${yb}" width="${W - m.l - m.r - 60}" height="52" rx="8" fill="#fde8e8" fill-opacity=".92" stroke="var(--erro)"/>
       <text x="${(W + m.l - m.r) / 2}" y="${yb + 22}" font-size="13" text-anchor="middle" fill="var(--erro)" font-weight="700">${!vals.length ? "Sem medidas para comparar" : "Comparação impossível"}</text>
-      <text x="${(W + m.l - m.r) / 2}" y="${yb + 40}" font-size="11.5" text-anchor="middle" fill="var(--erro)">${!p.vegano && !p.onivoro ? "o par tem uma pessoa só" : "só há uma linha, e ela começa na semana 4"}</text>`;
+      <text x="${(W + m.l - m.r) / 2}" y="${yb + 40}" font-size="11.5" text-anchor="middle" fill="var(--erro)">${!vals.length ? "o registro só tem o nome" : "não há gêmeo vegano ligado a ele"}</text>`;
   }
   return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>`;
 }
@@ -275,16 +250,16 @@ function tabelaIndicadores(p) {
 }
 
 function requisitos(p) {
-  const fs = [p.vegano, p.onivoro].filter(Boolean);
-  const dois = !!(p.vegano && p.onivoro) || (p.manual && fs.length + (p.avulso ? 1 : 0) === 2);
+  const par = !!(p.vegano && p.onivoro);
+  const fs = [p.vegano, p.onivoro, p.avulso].filter(Boolean);
   const R = [
-    ["Os dois gêmeos inscritos juntos, no mesmo ato", !!(p.vegano && p.onivoro) && !p.manual],
-    ["Gêmeos idênticos confirmados pelo registro de gêmeos", !!(p.vegano && p.onivoro) && fs.every((f) => f.zigosidade?.startsWith("idênticos"))],
-    ["Data de nascimento (maiores de 18)", dois && fs.every((f) => f.nascimento) && !p.avulso],
-    ["Termo de consentimento assinado pelos dois", !!(p.vegano && p.onivoro) && fs.every((f) => f.termo)],
-    ["Medidas da semana 0 dos dois", !!(p.vegano && p.onivoro) && fs.every((f) => f.medidas[0])],
-    ["Dieta sorteada: um vegano e um onívoro", !!(p.vegano && p.onivoro)],
-    ["Código do par gerado pelo sistema", !!p.codigo && !p.manual],
+    ["Os dois gêmeos inscritos juntos, no mesmo ato", par],
+    ["Gêmeos idênticos confirmados pelo registro de gêmeos", par],
+    ["Data de nascimento (maiores de 18)", fs.every((f) => f.nascimento)],
+    ["Termo de consentimento assinado", fs.every((f) => f.termo)],
+    ["Medidas da semana 0", fs.every((f) => f.medidas[0])],
+    ["Dieta sorteada: um vegano e um onívoro", par],
+    ["Código do par gerado pelo sistema", !!p.codigo],
   ];
   return `<ul class="req">${R.map(([t, ok]) => `<li class="${ok ? "" : "nao"}">${t}</li>`).join("")}</ul>`;
 }
@@ -294,8 +269,8 @@ function detalhe(p) {
   if (!p) { el.innerHTML = "Selecione um par."; return; }
   const ok = p.vegano && p.onivoro;
   const selo = ok ? (p.situacao === "concluído" ? '<span class="selo ok">concluído</span>' : `<span class="selo aviso">${p.situacao}</span>`)
-    : '<span class="selo ruim">cadastro com defeito</span>';
-  const esquerda = p.vegano ? fichaHTML(p.vegano) : (p.avulso && !p.onivoro ? fichaHTML(p.avulso) : p.avulso ? fichaHTML(p.avulso) : fichaHTML(null, "Gêmeo vegano"));
+    : `<span class="selo ruim">armengue ${p.armengue}: entrou por fora</span>`;
+  const esquerda = p.vegano ? fichaHTML(p.vegano) : p.avulso ? fichaHTML(p.avulso) : fichaHTML(null, "Gêmeo vegano");
   const direita = p.onivoro ? fichaHTML(p.onivoro) : fichaHTML(null, "Gêmeo");
   el.innerHTML = `<h2>${p.codigo ?? '<i class="falta">código: null</i>'} ${selo}</h2>
     <div class="fichas">${esquerda}${direita}</div>
@@ -308,10 +283,8 @@ function detalhe(p) {
     <div class="caixa" style="margin-top:12px">${tabelaIndicadores(p)}</div>`;
 }
 
-document.querySelectorAll(".abas button").forEach((b) => (b.onclick = () => { modo = b.dataset.modo; sel = CENARIOS[modo].selecionado; render(); }));
-modo = new URLSearchParams(location.search).get("modo") || "metodo";
-sel = CENARIOS[modo]?.selecionado;
 render();
 </script>
+<script src="../../animacoes/interativo.js"></script>
 </body>
 </html>

@@ -1,15 +1,22 @@
 import { api } from "../api.js";
 import { esc, textoEstrelas, corDaNota, formatarDataHora } from "../util.js";
+import { sessao } from "../sessao.js";
 
 export async function paginaPainel(app) {
-    const itens = await api.painel();
+    const alunoId = sessao.alunoId();
+    if (!alunoId) {
+        app.innerHTML = `<p class="vazio">Nenhum aluno ainda. Cadastre o primeiro em <a href="#/gerenciar">Gerenciar</a>.</p>`;
+        return;
+    }
+    const aluno = sessao.alunos.find((a) => a.id === alunoId);
+    const itens = await api.painel(alunoId);
     const avaliados = itens.filter((i) => i.ultimaNota != null);
     const media = avaliados.length
         ? avaliados.reduce((s, i) => s + i.ultimaNota, 0) / avaliados.length : null;
     const atencao = avaliados.filter((i) => i.ultimaNota <= 2);
 
     app.innerHTML = `
-        <h1 class="titulo-pagina">Painel do tutor</h1>
+        <h1 class="titulo-pagina">Painel do tutor · ${esc(aluno?.nome ?? aluno?.email ?? "")}</h1>
         <p class="subtitulo">Tópicos ordenados da nota mais baixa para a mais alta. A dica diz que lacuna investigar.</p>
 
         <div class="numeros">

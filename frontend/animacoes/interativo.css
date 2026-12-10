@@ -1,0 +1,32 @@
+/* Estilo comum das páginas interativas da aula (abertas dentro de um iframe na página da aula) */
+:root {
+    --papel: #ffffff; --fundo: #f7f4ee; --linha: #e4ded3; --tinta: #1f2328; --suave: #5b6169;
+    --codigo: #1e1f24; --codigo-texto: #e6e6e6; --comentario: #8b929c;
+    --ok: #2e9e6a; --ok-claro: #e3f3ea; --erro: #d1495b; --erro-claro: #fdecee; --aviso: #b7791f;
+    --vegano: #2f9e6b; --onivoro: #c0622b; --destaque: #2b59c3;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; color: var(--tinta); font: 14px/1.5 Inter, "Segoe UI", system-ui, sans-serif; }
+body { padding: 2px; }
+.lados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.lado { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; padding: 14px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.selo { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+.selo.ruim { background: var(--erro-claro); color: var(--erro); }
+.selo.bom { background: var(--ok-claro); color: var(--ok); }
+pre { margin: 0; padding: 12px; background: var(--codigo); color: var(--codigo-texto); border-radius: 8px; overflow-x: auto;
+      font: 12px/1.55 "JetBrains Mono", Consolas, monospace; white-space: pre; }
+pre .cm { color: var(--comentario); }
+pre .ruim { color: #ff8a96; }
+pre .bom { color: #7fdcaa; }
+pre .kw { color: #8fb7ff; }
+.botoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.botoes button { font: 12px/1.3 "JetBrains Mono", Consolas, monospace; padding: 6px 10px; border-radius: 8px; cursor: pointer;
+                 border: 1px solid var(--linha); background: var(--fundo); color: var(--tinta); text-align: left; }
+.botoes button:hover { border-color: var(--suave); }
+.botoes button.reiniciar { font-family: inherit; color: var(--suave); }
+.rotulo { font-size: 12px; color: var(--suave); text-transform: uppercase; letter-spacing: .05em; }
+.log { font: 12px/1.6 "JetBrains Mono", Consolas, monospace; min-height: 4.8em; }
+.log div { animation: entra .25s ease-out; }
+.log .ruim { color: var(--erro); } .log .bom { color: var(--ok); } .log .neutro { color: var(--suave); }
+@keyframes entra { from { opacity: 0; transform: translateY(-4px); } }
+@media (max-width: 720px) { .lados { grid-template-columns: 1fr; } }

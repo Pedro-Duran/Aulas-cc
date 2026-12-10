@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conta bancária sem e com encapsulamento</title>
+<link rel="stylesheet" href="interativo.css">
+<style>
+    .saldo { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; transition: color .2s; }
+    .saldo.negativo { color: var(--erro); }
+</style>
+</head>
+<body>
+<div class="lados">
+    <section class="lado">
+        <span class="selo ruim">🔓 Sem encapsulamento</span>
+<pre><span class="kw">public class</span> ContaBancaria {
+    <span class="kw">public</span> String titular;
+    <span class="kw">public double</span> saldo; <span class="cm">// público</span>
+
+    <span class="kw">public</span> ContaBancaria(String t,
+                         <span class="kw">double</span> s) {
+        <span class="kw">this</span>.titular = t;
+        <span class="kw">this</span>.saldo = s;
+    }
+}
+
+ContaBancaria conta =
+    <span class="kw">new</span> ContaBancaria(<span class="bom">"Ana"</span>, 100);
+
+<span class="ruim">conta.saldo = -500;</span>
+<span class="cm">// compila e roda: ninguém confere</span>
+
+<span class="ruim">conta.saldo -= 1000;</span>
+<span class="cm">// saque sem checar o saldo</span></pre>
+        <div class="rotulo">Saldo</div>
+        <div class="saldo" id="saldoA">R$ 100</div>
+        <div class="botoes">
+            <button data-lado="A" data-acao="dep">conta.saldo += 50</button>
+            <button data-lado="A" data-acao="saq">conta.saldo -= 1000</button>
+            <button data-lado="A" data-acao="set">conta.saldo = -500</button>
+            <button class="reiniciar" data-lado="A" data-acao="reset">↺ reiniciar</button>
+        </div>
+        <div class="log" id="logA"></div>
+    </section>
+
+    <section class="lado">
+        <span class="selo bom">🔒 Com encapsulamento</span>
+<pre><span class="kw">public class</span> ContaBancaria {
+    <span class="kw">private final</span> String titular;
+    <span class="kw">private double</span> saldo; <span class="cm">// privado</span>
+
+    <span class="kw">public</span> ContaBancaria(String t,
+                         <span class="kw">double</span> s) {
+        <span class="kw">if</span> (s &lt; 0) <span class="kw">throw new</span>
+          IllegalArgumentException(
+            <span class="bom">"Saldo inicial inválido"</span>);
+        <span class="kw">this</span>.titular = t;
+        <span class="kw">this</span>.saldo = s;
+    }
+
+    <span class="kw">public double</span> getSaldo() {
+        <span class="kw">return</span> saldo; <span class="cm">// só leitura</span>
+    }
+
+    <span class="kw">public void</span> depositar(<span class="kw">double</span> v) {
+        <span class="kw">if</span> (v &lt;= 0) <span class="kw">throw new</span>
+          IllegalArgumentException(
+            <span class="bom">"Valor inválido"</span>);
+        saldo += v;
+    }
+
+    <span class="kw">public void</span> sacar(<span class="kw">double</span> v) {
+        <span class="kw">if</span> (v &gt; saldo) <span class="kw">throw new</span>
+          IllegalStateException(
+            <span class="bom">"Saldo insuficiente"</span>);
+        saldo -= v;
+    }
+}
+
+<span class="bom">conta.sacar(1000);</span>
+<span class="cm">// IllegalStateException</span>
+<span class="bom">conta.saldo = -500;</span>
+<span class="cm">// erro de compilação</span></pre>
+        <div class="rotulo">Saldo</div>
+        <div class="saldo" id="saldoB">R$ 100</div>
+        <div class="botoes">
+            <button data-lado="B" data-acao="dep">conta.depositar(50)</button>
+            <button data-lado="B" data-acao="saq">conta.sacar(1000)</button>
+            <button data-lado="B" data-acao="set">conta.saldo = -500</button>
+            <button class="reiniciar" data-lado="B" data-acao="reset">↺ reiniciar</button>
+        </div>
+        <div class="log" id="logB"></div>
+    </section>
+</div>
+<script>
+const saldo = { A: 100, B: 100 };
+const reais = (v) => "R$ " + v.toLocaleString("pt-BR");
+
+function registrar(lado, msg, cls) {
+    const log = document.getElementById("log" + lado);
+    const linha = document.createElement("div");
+    linha.className = cls;
+    linha.textContent = msg;
+    log.prepend(linha);
+    while (log.children.length > 4) log.lastChild.remove();
+    const el = document.getElementById("saldo" + lado);
+    el.textContent = reais(saldo[lado]);
+    el.classList.toggle("negativo", saldo[lado] < 0);
+}
+
+const acoes = {
+    A: {
+        dep: () => { saldo.A += 50; registrar("A", "> saldo += 50", "neutro"); },
+        saq: () => { saldo.A -= 1000; registrar("A", "> saldo -= 1000 (aceito!)", "ruim"); },
+        set: () => { saldo.A = -500; registrar("A", "> saldo = -500 (aceito!)", "ruim"); },
+    },
+    B: {
+        dep: () => { saldo.B += 50; registrar("B", "> depositou 50", "bom"); },
+        saq: () => {
+            if (1000 > saldo.B) registrar("B", "IllegalStateException: Saldo insuficiente", "bom");
+            else { saldo.B -= 1000; registrar("B", "> sacou 1000", "bom"); }
+        },
+        set: () => registrar("B", "javac: saldo has private access in ContaBancaria", "bom"),
+    },
+};
+
+document.querySelectorAll("button[data-acao]").forEach((b) => b.addEventListener("click", () => {
+    const { lado, acao } = b.dataset;
+    if (acao === "reset") {
+        saldo[lado] = 100;
+        document.getElementById("log" + lado).innerHTML = "";
+        registrar(lado, "> conta reiniciada", "neutro");
+        return;
+    }
+    acoes[lado][acao]();
+}));
+</script>
+<script src="interativo.js"></script>
+</body>
+</html>

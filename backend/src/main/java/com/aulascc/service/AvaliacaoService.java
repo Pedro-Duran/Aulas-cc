@@ -28,10 +28,12 @@ public class AvaliacaoService {
 
     private final TopicoRepository topicoRepository;
     private final AvaliacaoRepository avaliacaoRepository;
+    private final Acesso acesso;
 
-    public AvaliacaoService(TopicoRepository topicoRepository, AvaliacaoRepository avaliacaoRepository) {
+    public AvaliacaoService(TopicoRepository topicoRepository, AvaliacaoRepository avaliacaoRepository, Acesso acesso) {
         this.topicoRepository = topicoRepository;
         this.avaliacaoRepository = avaliacaoRepository;
+        this.acesso = acesso;
     }
 
     @Transactional
@@ -50,6 +52,8 @@ public class AvaliacaoService {
         log.info("  [SERVICE]    pedindo ao Repository o tópico {}", topicoId);
         Topico topico = topicoRepository.findById(topicoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Tópico " + topicoId + " não encontrado."));
+        // Regra 4: só o aluno dono da aula avalia
+        acesso.exigirSerOAluno(topico.getSecao().getAula());
 
         log.info("  [SERVICE]    regras ok, pedindo ao Repository para salvar a avaliação");
         Avaliacao salva = avaliacaoRepository.save(new Avaliacao(topico, estrelas, comentario));
@@ -63,6 +67,7 @@ public class AvaliacaoService {
     public AvaliacaoDTO comentarUltima(Long topicoId, String comentario) {
         Topico topico = topicoRepository.findById(topicoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Tópico " + topicoId + " não encontrado."));
+        acesso.exigirSerOAluno(topico.getSecao().getAula());
         Avaliacao ultima = topico.ultimaAvaliacao()
                 .orElseThrow(() -> new DadosInvalidosException("Dê as estrelas antes de comentar."));
         ultima.alterarComentario(textoOpcional(comentario, "comentario", 500));
@@ -71,9 +76,9 @@ public class AvaliacaoService {
 
     @Transactional(readOnly = true)
     public List<AvaliacaoDTO> historico(Long topicoId) {
-        if (!topicoRepository.existsById(topicoId)) {
-            throw new RecursoNaoEncontradoException("Tópico " + topicoId + " não encontrado.");
-        }
+        Topico topico = topicoRepository.findById(topicoId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Tópico " + topicoId + " não encontrado."));
+        acesso.exigirVer(topico.getSecao().getAula());
         return avaliacaoRepository.findByTopicoIdOrderByCriadoEmDesc(topicoId).stream().map(AvaliacaoDTO::de).toList();
     }
 }

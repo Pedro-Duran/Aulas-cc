@@ -5,6 +5,7 @@ import com.aulascc.entity.Aula;
 import com.aulascc.entity.Avaliacao;
 import com.aulascc.entity.Secao;
 import com.aulascc.entity.Topico;
+import com.aulascc.entity.Usuario;
 import com.aulascc.exception.ConflitoException;
 import com.aulascc.exception.RecursoNaoEncontradoException;
 import com.aulascc.repository.AulaRepository;
@@ -34,35 +35,42 @@ public class AulaService {
 
     private final AulaRepository aulaRepository;
     private final SecaoRepository secaoRepository;
+    private final Acesso acesso;
 
     // Injeção de dependência: o Spring cria os Repositories e entrega aqui pelo construtor
-    public AulaService(AulaRepository aulaRepository, SecaoRepository secaoRepository) {
+    public AulaService(AulaRepository aulaRepository, SecaoRepository secaoRepository, Acesso acesso) {
         this.aulaRepository = aulaRepository;
         this.secaoRepository = secaoRepository;
+        this.acesso = acesso;
     }
 
+    /** As aulas de um aluno. O aluno vê as dele; o tutor escolhe o aluno (alunoId). */
     @Transactional(readOnly = true)
-    public List<AulaResumoDTO> listar() {
-        log.info("  [SERVICE]    AulaService.listar() -> pedindo as aulas ao Repository");
-        return aulaRepository.findAllByOrderByNumeroAsc().stream().map(this::paraResumo).toList();
+    public List<AulaResumoDTO> listar(Long alunoId) {
+        Usuario aluno = acesso.alunoAlvo(alunoId);
+        log.info("  [SERVICE]    AulaService.listar() -> pedindo ao Repository as aulas do aluno {}", aluno.getId());
+        return aulaRepository.findByAlunoOrderByNumeroAsc(aluno).stream().map(this::paraResumo).toList();
     }
 
     @Transactional(readOnly = true)
     public AulaDetalheDTO buscar(Long id) {
         log.info("  [SERVICE]    AulaService.buscar({}) -> pedindo a aula ao Repository", id);
         Aula aula = encontrar(id);
+        acesso.exigirVer(aula);
         log.info("  [SERVICE]    aula encontrada, convertendo Entity -> DTO");
         return paraDetalhe(aula);
     }
 
     @Transactional
-    public AulaDetalheDTO criar(AulaFormDTO form) {
+    public AulaDetalheDTO criar(Long alunoId, AulaFormDTO form) {
+        acesso.exigirTutor();
+        Usuario aluno = acesso.alunoAlvo(alunoId);
         Integer numero = positivo(form.numero(), "numero");
-        // Regra de negócio: não existem duas "Aula 3"
-        if (aulaRepository.existsByNumero(numero)) {
-            throw new ConflitoException("Já existe uma aula com o número " + numero + ".");
+        // Regra de negócio: o mesmo aluno não tem duas "Aula 3"
+        if (aulaRepository.existsByAlunoAndNumero(aluno, numero)) {
+            throw new ConflitoException("Este aluno já tem uma aula com o número " + numero + ".");
         }
-        Aula aula = new Aula(numero,
+        Aula aula = new Aula(aluno, numero,
                 textoObrigatorio(form.titulo(), "titulo", 150),
                 form.data(),
                 textoOpcional(form.resumo(), "resumo", 1000));
@@ -71,10 +79,11 @@ public class AulaService {
 
     @Transactional
     public AulaDetalheDTO atualizar(Long id, AulaFormDTO form) {
+        acesso.exigirTutor();
         Aula aula = encontrar(id);
         Integer numero = positivo(form.numero(), "numero");
-        if (aulaRepository.existsByNumeroAndIdNot(numero, id)) {
-            throw new ConflitoException("Já existe outra aula com o número " + numero + ".");
+        if (aulaRepository.existsByAlunoAndNumeroAndIdNot(aula.getAluno(), numero, id)) {
+            throw new ConflitoException("Este aluno já tem outra aula com o número " + numero + ".");
         }
         aula.atualizar(numero, textoObrigatorio(form.titulo(), "titulo", 150), form.data(),
                 textoOpcional(form.resumo(), "resumo", 1000));
@@ -83,17 +92,20 @@ public class AulaService {
 
     @Transactional
     public void excluir(Long id) {
+        acesso.exigirTutor();
         aulaRepository.delete(encontrar(id));
     }
 
-    /** Cadastra uma aula inteira (com seções e tópicos) a partir de um JSON. */
+    /** Cadastra uma aula inteira (com seções e tópicos) a partir de um JSON, para um aluno. */
     @Transactional
-    public AulaDetalheDTO importar(ImportarAulaDTO dto) {
+    public AulaDetalheDTO importar(Long alunoId, ImportarAulaDTO dto) {
+        acesso.exigirTutor();
+        Usuario aluno = acesso.alunoAlvo(alunoId);
         Integer numero = positivo(dto.numero(), "numero");
-        if (aulaRepository.existsByNumero(numero)) {
-            throw new ConflitoException("Já existe uma aula com o número " + numero + ".");
+        if (aulaRepository.existsByAlunoAndNumero(aluno, numero)) {
+            throw new ConflitoException("Este aluno já tem uma aula com o número " + numero + ".");
         }
-        Aula aula = new Aula(numero, textoObrigatorio(dto.titulo(), "titulo", 150), dto.data(),
+        Aula aula = new Aula(aluno, numero, textoObrigatorio(dto.titulo(), "titulo", 150), dto.data(),
                 textoOpcional(dto.resumo(), "resumo", 1000));
 
         List<ImportarAulaDTO.Secao> secoes = dto.secoes() == null ? List.of() : dto.secoes();
@@ -120,12 +132,12 @@ public class AulaService {
 
     /**
      * Atualiza uma aula que já existe a partir do JSON, casando seções e tópicos pelo título:
-     * seções e tópicos novos são criados; os existentes têm texto, referências, ordem e dica atualizados.
-     * Nada é apagado, então as avaliações do aluno ficam intactas.
+     * seções e tópicos novos são criados; os existentes têm texto, referências, ordem e dica atualizados
+     * (um título antigo em tituloAnterior renomeia sem perder as avaliações); tópicos que saíram do JSON são apagados.
      */
     @Transactional
-    public ResumoSincronizacao sincronizarConteudo(ImportarAulaDTO dto) {
-        Aula aula = aulaRepository.findByNumero(dto.numero()).orElse(null);
+    public ResumoSincronizacao sincronizarConteudo(Usuario aluno, ImportarAulaDTO dto) {
+        Aula aula = aulaRepository.findByAlunoAndNumero(aluno, dto.numero()).orElse(null);
         if (aula == null || dto.secoes() == null) {
             return new ResumoSincronizacao(0, 0, 0, 0);
         }
@@ -157,27 +169,43 @@ public class AulaService {
                 ImportarAulaDTO.Topico t = topicosDoJson.get(j);
                 int ordemTopico = j + 1;
                 Topico topico = secao.getTopicos().stream()
-                        .filter(x -> x.getTitulo().equals(t.titulo())).findFirst().orElse(null);
+                        .filter(x -> t.temTitulo(x.getTitulo())).findFirst().orElse(null);
                 if (topico == null) {
                     secao.adicionarTopico(new Topico(ordemTopico, t.titulo(), t.dicaDiagnostico()));
                     topicosNovos++;
                 } else if (topico.getOrdem() != ordemTopico
+                        || !topico.getTitulo().equals(t.titulo())
                         || !Objects.equals(topico.getDicaDiagnostico(), t.dicaDiagnostico())) {
-                    topico.atualizar(ordemTopico, topico.getTitulo(), t.dicaDiagnostico());
+                    topico.atualizar(ordemTopico, t.titulo(), t.dicaDiagnostico());
                     topicosAtualizados++;
                 }
+            }
+            // Tópicos que saíram do JSON desta seção são apagados (com as avaliações deles)
+            List<Topico> sobrando = secao.getTopicos().stream()
+                    .filter(x -> topicosDoJson.stream().noneMatch(t -> t.temTitulo(x.getTitulo()))).toList();
+            if (!sobrando.isEmpty()) {
+                secao.getTopicos().removeAll(sobrando);
+                topicosAtualizados += sobrando.size();
             }
         }
         return new ResumoSincronizacao(secoesNovas, secoesAtualizadas, topicosNovos, topicosAtualizados);
     }
 
+    /** Aulas criadas antes do login existir (sem dono) passam a ser deste aluno, com as avaliações. */
+    @Transactional
+    public int adotarAulasSemDono(Usuario aluno) {
+        List<Aula> semDono = aulaRepository.findByAlunoIsNull();
+        semDono.forEach(a -> a.definirAluno(aluno));
+        return semDono.size();
+    }
+
     /** Cria a aula vazia, se ainda não existir (as seções entram depois, na sincronização). */
     @Transactional
-    public boolean garantirAula(ImportarAulaDTO dto) {
-        if (aulaRepository.existsByNumero(dto.numero())) {
+    public boolean garantirAula(Usuario aluno, ImportarAulaDTO dto) {
+        if (aulaRepository.existsByAlunoAndNumero(aluno, dto.numero())) {
             return false;
         }
-        aulaRepository.save(new Aula(positivo(dto.numero(), "numero"),
+        aulaRepository.save(new Aula(aluno, positivo(dto.numero(), "numero"),
                 textoObrigatorio(dto.titulo(), "titulo", 150), dto.data(), textoOpcional(dto.resumo(), "resumo", 1000)));
         return true;
     }
@@ -187,13 +215,13 @@ public class AulaService {
      * levando tópicos e avaliações junto. Devolve quantas mudaram.
      */
     @Transactional
-    public int trazerSecoesDeOutrasAulas(ImportarAulaDTO dto) {
-        Aula aula = aulaRepository.findByNumero(dto.numero()).orElseThrow();
+    public int trazerSecoesDeOutrasAulas(Usuario aluno, ImportarAulaDTO dto) {
+        Aula aula = aulaRepository.findByAlunoAndNumero(aluno, dto.numero()).orElseThrow();
         if (dto.secoes() == null) return 0;
         List<String> titulos = dto.secoes().stream()
                 .flatMap(s -> Stream.of(s.titulo(), s.tituloAnterior())).filter(Objects::nonNull).toList();
         int movidas = 0;
-        for (Secao secao : secaoRepository.findByTituloIn(titulos)) {
+        for (Secao secao : secaoRepository.findByTituloInAndAulaAluno(titulos, aluno)) {
             if (!secao.getAula().getId().equals(aula.getId())) {
                 secaoRepository.moverParaAula(secao.getId(), aula.getId());
                 movidas++;
@@ -204,8 +232,8 @@ public class AulaService {
 
     /** Apaga as seções desta aula que saíram do JSON (com seus tópicos e avaliações). Devolve quantas. */
     @Transactional
-    public List<String> removerSecoesForaDoJson(ImportarAulaDTO dto) {
-        Aula aula = aulaRepository.findByNumero(dto.numero()).orElseThrow();
+    public List<String> removerSecoesForaDoJson(Usuario aluno, ImportarAulaDTO dto) {
+        Aula aula = aulaRepository.findByAlunoAndNumero(aluno, dto.numero()).orElseThrow();
         List<ImportarAulaDTO.Secao> doJson = dto.secoes() == null ? List.of() : dto.secoes();
         List<Secao> sobrando = aula.getSecoes().stream()
                 .filter(x -> doJson.stream().noneMatch(s -> s.temTitulo(x.getTitulo()))).toList();
@@ -238,8 +266,9 @@ public class AulaService {
             secoes.add(new SecaoDTO(secao.getId(), secao.getOrdem(), secao.getTitulo(), secao.getConteudo(),
                     secao.getReferencias(), media, topicos));
         }
+        Usuario aluno = aula.getAluno();
         return new AulaDetalheDTO(aula.getId(), aula.getNumero(), aula.getTitulo(), aula.getData(),
-                aula.getResumo(), secoes);
+                aula.getResumo(), aluno == null ? null : aluno.getId(), aluno == null ? null : aluno.getNome(), secoes);
     }
 
     static TopicoDTO paraTopicoDTO(Topico t) {

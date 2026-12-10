@@ -19,6 +19,11 @@ public record ImportarAulaDTO(
         }
     }
 
-    public record Topico(String titulo, String dicaDiagnostico) {
+    /** tituloAnterior (opcional): o título que o tópico tinha antes, para ele ser achado e renomeado sem perder as avaliações. */
+    public record Topico(String titulo, String tituloAnterior, String dicaDiagnostico) {
+
+        public boolean temTitulo(String t) {
+            return t != null && (t.equals(titulo) || t.equals(tituloAnterior));
+        }
     }
 }

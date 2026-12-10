@@ -1,8 +1,10 @@
 package com.aulascc.config;
 
 import com.aulascc.dto.ImportarAulaDTO;
-import com.aulascc.repository.AulaRepository;
+import com.aulascc.entity.Usuario;
 import com.aulascc.service.AulaService;
+import com.aulascc.service.UsuarioService;
+import org.springframework.beans.factory.annotation.Value;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,7 +20,7 @@ import java.util.List;
 import java.util.Comparator;
 
 /**
- * Ao subir, deixa o banco igual aos arquivos src/main/resources/seed/*.json:
+ * Ao subir, deixa as aulas do aluno AULASCC_SEED_ALUNO (e-mail) iguais aos arquivos src/main/resources/seed/*.json:
  *  - aula nova -> é criada;
  *  - seção que mudou de aula no JSON -> muda de aula levando as avaliações;
  *  - seções e tópicos novos são criados; os existentes têm texto, ordem e referências atualizados;
@@ -29,18 +31,30 @@ public class CargaInicial implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(CargaInicial.class);
 
-    private final AulaRepository aulaRepository;
     private final AulaService aulaService;
+    private final UsuarioService usuarioService;
     private final ObjectMapper objectMapper;
+    private final String emailAluno;
 
-    public CargaInicial(AulaRepository aulaRepository, AulaService aulaService, ObjectMapper objectMapper) {
-        this.aulaRepository = aulaRepository;
+    public CargaInicial(AulaService aulaService, UsuarioService usuarioService, ObjectMapper objectMapper,
+                        @Value("${aulascc.seed.aluno:}") String emailAluno) {
         this.aulaService = aulaService;
+        this.usuarioService = usuarioService;
         this.objectMapper = objectMapper;
+        this.emailAluno = emailAluno;
     }
 
     @Override
     public void run(String... args) throws Exception {
+        if (emailAluno == null || emailAluno.isBlank()) {
+            log.info("AULASCC_SEED_ALUNO vazio: as aulas de seed/*.json não foram carregadas.");
+            return;
+        }
+        // O aluno pode ainda não ter feito login: ele é pré-cadastrado pelo e-mail
+        Usuario aluno = usuarioService.garantirAluno(emailAluno);
+        int adotadas = aulaService.adotarAulasSemDono(aluno);
+        if (adotadas > 0) log.info("{} aula(s) antiga(s), sem dono, agora são de {}", adotadas, emailAluno);
+
         Resource[] arquivos = new PathMatchingResourcePatternResolver().getResources("classpath*:seed/*.json");
         Arrays.sort(arquivos, Comparator.comparing(Resource::getFilename));
         List<ImportarAulaDTO> aulas = new ArrayList<>();
@@ -52,21 +66,21 @@ public class CargaInicial implements CommandLineRunner {
         // A ordem importa: primeiro todas as aulas existem, depois as seções mudam de aula,
         // depois cada aula é atualizada e só no fim sai o que não está mais em nenhum JSON.
         for (ImportarAulaDTO a : aulas) {
-            if (aulaService.garantirAula(a)) log.info("Aula {} criada", a.numero());
+            if (aulaService.garantirAula(aluno, a)) log.info("Aula {} criada", a.numero());
         }
         for (ImportarAulaDTO a : aulas) {
-            int n = aulaService.trazerSecoesDeOutrasAulas(a);
+            int n = aulaService.trazerSecoesDeOutrasAulas(aluno, a);
             if (n > 0) log.info("Aula {}: {} seção(ões) vieram de outra aula, com as avaliações", a.numero(), n);
         }
         for (ImportarAulaDTO a : aulas) {
-            var r = aulaService.sincronizarConteudo(a);
+            var r = aulaService.sincronizarConteudo(aluno, a);
             if (r.mudouAlgo()) {
                 log.info("Aula {} sincronizada: {} seção(ões) nova(s), {} atualizada(s), {} tópico(s) novo(s), {} atualizado(s)",
                         a.numero(), r.secoesNovas(), r.secoesAtualizadas(), r.topicosNovos(), r.topicosAtualizados());
             }
         }
         for (ImportarAulaDTO a : aulas) {
-            List<String> removidas = aulaService.removerSecoesForaDoJson(a);
+            List<String> removidas = aulaService.removerSecoesForaDoJson(aluno, a);
             if (!removidas.isEmpty()) log.info("Aula {}: seções removidas: {}", a.numero(), removidas);
         }
     }

@@ -1,6 +1,8 @@
 package com.aulascc.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,13 +23,12 @@ public class Secao {
     private String titulo;
 
     /** Texto da seção em Markdown. */
-    @Lob
-    @Column(columnDefinition = "CLOB")
+    // Texto longo: vira CLOB no Oracle e TEXT no PostgreSQL
+    @JdbcTypeCode(SqlTypes.LONG32VARCHAR)
     private String conteudo;
 
     /** Onde estudar o assunto (livro, capítulo, seção), em Markdown. */
-    @Lob
-    @Column(columnDefinition = "CLOB")
+    @JdbcTypeCode(SqlTypes.LONG32VARCHAR)
     private String referencias;
 
     // Muitas seções pertencem a uma aula: aqui fica a chave estrangeira aula_id

@@ -11,14 +11,15 @@ import java.util.List;
  * Cada objeto Aula = uma linha da tabela "aula".
  */
 @Entity
-@Table(name = "aula")
+@Table(name = "aula", uniqueConstraints = @UniqueConstraint(columnNames = {"aluno_id", "numero"}))
 public class Aula {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    // O número é único POR ALUNO: cada aluno tem a sua "Aula 1"
+    @Column(nullable = false)
     private Integer numero;
 
     @Column(nullable = false, length = 150)
@@ -29,6 +30,11 @@ public class Aula {
     @Column(length = 1000)
     private String resumo;
 
+    // De qual aluno é esta aula. Muitas aulas pertencem a um usuário: chave estrangeira aluno_id
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "aluno_id")
+    private Usuario aluno;
+
     // Uma aula tem várias seções. Apagar a aula apaga as seções (cascade).
     @OneToMany(mappedBy = "aula", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("ordem ASC")
@@ -38,7 +44,8 @@ public class Aula {
     protected Aula() {
     }
 
-    public Aula(Integer numero, String titulo, LocalDate data, String resumo) {
+    public Aula(Usuario aluno, Integer numero, String titulo, LocalDate data, String resumo) {
+        this.aluno = aluno;
         this.numero = numero;
         this.titulo = titulo;
         this.data = data;
@@ -58,7 +65,13 @@ public class Aula {
         this.resumo = resumo;
     }
 
+    /** Para aulas antigas, criadas antes de existir login: passam a ser de um aluno. */
+    public void definirAluno(Usuario aluno) {
+        this.aluno = aluno;
+    }
+
     public Long getId() { return id; }
+    public Usuario getAluno() { return aluno; }
     public Integer getNumero() { return numero; }
     public String getTitulo() { return titulo; }
     public LocalDate getData() { return data; }

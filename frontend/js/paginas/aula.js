@@ -2,9 +2,21 @@ import { api } from "../api.js";
 import { esc, formatarData, corDaNota } from "../util.js";
 import { renderizarMarkdown } from "../markdown.js";
 import { htmlTermometro, ativarTermometros, barraMedia } from "../componentes/termometro.js";
+import { sessao } from "../sessao.js";
+
+// As páginas interativas (iframes) avisam a própria altura; o iframe cresce para caber, sem barra de rolagem.
+window.addEventListener("message", (e) => {
+    const altura = e.data?.aulasccAltura;
+    if (typeof altura !== "number") return;
+    for (const iframe of document.querySelectorAll(".interativo iframe")) {
+        if (iframe.contentWindow === e.source) iframe.style.height = `${Math.min(altura + 4, 4000)}px`;
+    }
+});
 
 export async function paginaAula(app, id) {
     const aula = await api.buscarAula(id);
+    // Só o próprio aluno marca as estrelas; o tutor vê as notas sem poder mudar
+    const somenteLeitura = aula.alunoId !== sessao.usuario.id;
 
     app.innerHTML = `
         <div class="layout-aula">
@@ -25,8 +37,11 @@ export async function paginaAula(app, id) {
                     <span class="numero">Aula ${aula.numero}${aula.data ? " · " + formatarData(aula.data) : ""}</span>
                     <h1>${esc(aula.titulo)}</h1>
                     ${aula.resumo ? `<p class="resumo">${esc(aula.resumo)}</p>` : ""}
-                    <p class="instrucao">Ao fim de cada seção, marque de 0 a 5 estrelas o quanto você entendeu cada tópico.
-                    Seja sincero: a nota serve para planejar as próximas aulas, não para te avaliar.</p>
+                    ${somenteLeitura
+                        ? `<p class="instrucao">Você está vendo a aula de <strong>${esc(aula.alunoNome ?? "um aluno")}</strong>.
+                           As estrelas são as notas dele; só ele pode mudá-las.</p>`
+                        : `<p class="instrucao">Ao fim de cada seção, marque de 0 a 5 estrelas o quanto você entendeu cada tópico.
+                           Seja sincero: a nota serve para planejar as próximas aulas, não para te avaliar.</p>`}
                 </header>
 
                 ${aula.secoes.map((s) => `
@@ -38,7 +53,7 @@ export async function paginaAula(app, id) {
                                 <summary>Onde está no livro</summary>
                                 <div class="texto">${renderizarMarkdown(s.referencias)}</div>
                             </details>` : ""}
-                        ${s.topicos.length ? htmlTermometro(s) : ""}
+                        ${s.topicos.length ? htmlTermometro(s, somenteLeitura) : ""}
                     </section>`).join("")}
             </article>
         </div>`;
@@ -50,7 +65,7 @@ export async function paginaAula(app, id) {
             document.getElementById(link.dataset.ir).scrollIntoView({ behavior: "smooth" });
         }));
 
-    ativarTermometros(app, () => atualizarMedias(app, id));
+    if (!somenteLeitura) ativarTermometros(app, () => atualizarMedias(app, id));
 }
 
 /** Depois de cada avaliação, busca a aula de novo e atualiza só as médias. */

@@ -203,3 +203,60 @@ textarea {
 }
 /* Painéis interativos (mais altos que as animações) */
 .video.alto { aspect-ratio: auto; height: 1400px; background: #f6f4ef; }
+
+/* ---------- Login e usuário ---------- */
+.usuario { display: flex; align-items: center; gap: .7rem; font-size: .9rem; }
+.usuario:empty { display: none; }
+.usuario .foto { width: 28px; height: 28px; border-radius: 50%; }
+.usuario .nome { color: var(--tinta-suave); max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.usuario button { padding: .3rem .8rem; font-size: .85rem; }
+.seletor-aluno { display: flex; align-items: center; gap: .4rem; color: var(--tinta-suave); }
+.seletor-aluno select {
+    font: inherit; font-size: .9rem; padding: .3rem .6rem; border: 1px solid var(--linha);
+    border-radius: 8px; background: var(--cartao); color: var(--tinta);
+}
+body.deslogado .topo nav, body.deslogado .usuario { display: none; }
+
+.entrar {
+    max-width: 420px; margin: 8vh auto 0; text-align: center;
+    background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio);
+    padding: 2.4rem 2rem; box-shadow: var(--sombra);
+}
+.entrar h1 { font-size: 2.4rem; margin: 0 0 .4rem; }
+.entrar h1 span { color: var(--destaque); }
+.entrar > p { color: var(--tinta-suave); }
+.botao-login {
+    display: flex; align-items: center; justify-content: center; gap: .7rem;
+    margin-top: .9rem; padding: .75rem 1rem; border-radius: 8px; font-weight: 600;
+    text-decoration: none; border: 1px solid var(--linha); color: var(--tinta); background: var(--cartao);
+}
+.botao-login:hover { border-color: var(--tinta-suave); }
+.botao-login svg { width: 20px; height: 20px; }
+.botao-login.github { background: #1f2328; color: #fff; border-color: #1f2328; }
+.nota-login { font-size: .82rem; margin-top: 1.4rem; }
+
+/* Termômetro só para ver (tutor olhando a aula do aluno) */
+.termometro.somente-leitura .estrelas button { cursor: default; }
+
+/* Gerenciar */
+.linha-form { display: flex; gap: .6rem; margin-top: 1rem; }
+.linha-form input {
+    flex: 1; font: inherit; padding: .45rem .8rem; border: 1px solid var(--linha);
+    border-radius: 8px; background: var(--papel);
+}
+.etiqueta { font-size: .78rem; padding: .15rem .6rem; border-radius: 999px; background: #f1ede5; color: var(--tinta-suave); }
+.etiqueta.ok { background: #e3f3ea; color: var(--nota-alta); }
+.dica-pequena { font-size: .85rem; color: var(--tinta-suave); margin-top: -.4rem; }
+
+@media (max-width: 860px) {
+    .topo { flex-wrap: wrap; gap: .5rem; padding: .6rem 1rem; }
+    .usuario .nome { display: none; }
+}
+
+/* ---------- Páginas interativas, pôster e fonte ---------- */
+.interativo { margin: 1.2rem 0; }
+.interativo iframe { display: block; width: 100%; height: 900px; border: 0; }
+.poster { margin: 0 0 1.2rem; text-align: center; }
+.poster img { max-width: min(100%, 420px); height: auto; border-radius: 10px; box-shadow: var(--sombra); }
+.poster figcaption { font-size: .82rem; color: var(--tinta-suave); margin-top: .4rem; }
+.texto .fonte { font-size: .85rem; color: var(--tinta-suave); }

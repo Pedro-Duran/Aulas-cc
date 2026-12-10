@@ -2,12 +2,23 @@
   "numero": 2,
   "titulo": "Os pilares da orientação a objetos na prática",
   "data": null,
-  "resumo": "Classe, atributo e método; OOP como forma de organização e responsabilidade única; encapsulamento, interface, herança, abstração e polimorfismo com o estudo de Stanford dos gêmeos veganos e onívoros.",
+  "resumo": "O estudo de Stanford dos gêmeos veganos e onívoros; classe, atributo e método; o que é OOP; encapsulamento e responsabilidade única, interface, herança, abstração e polimorfismo.",
   "secoes": [
     {
-      "titulo": "2.1 Relembrando: classe, atributo e método",
-      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
-      "conteudo": "**Uma classe é a ficha em branco; um objeto é a ficha preenchida.** A classe diz que todo gêmeo tem nome, data de nascimento e medidas; cada gêmeo do estudo é um objeto feito a partir dela.\n\n| Conceito | No estudo | Em Java |\n|---|---|---|\n| Classe | o modelo de \"gêmeo do estudo\" | `class Gemeo` |\n| Objeto | a Ana Almeida, a Bia Almeida | `new GemeoVegano(ficha)` |\n| Atributo | o que cada gêmeo **tem** | `nome`, `nascimento`, `medidasPorSemana` |\n| Método | o que ele **faz** ou **responde** | `variacao(Indicador.LDL)`, `podeComer(Alimento.OVO)` |\n\n```java\npublic abstract class Gemeo {\n    private final String nome;                      // atributo\n    private final LocalDate nascimento;             // atributo\n    private final TreeMap<Integer, Medidas> medidasPorSemana = new TreeMap<>();\n\n    public double variacao(Indicador i) {           // método\n        return medidasPorSemana.lastEntry().getValue().valor(i)\n             - medidasPorSemana.firstEntry().getValue().valor(i);\n    }\n}\n```",
+      "titulo": "2.1 O caso: o estudo dos gêmeos",
+      "tituloAnterior": "2.3 O caso: o estudo dos gêmeos",
+      "conteudo": "<figure class=\"poster\"><img src=\"img/voce-e-o-que-voce-come.jpg\" alt=\"Pôster do documentário: um garfo com um tomate e outro com um pedaço de carne, cruzados\"><figcaption>Pôster de divulgação do documentário (Netflix).</figcaption></figure>\n\n**O estudo de Stanford comparou dieta vegana e onívora em gêmeos idênticos, que têm a mesma genética.** É o estudo do documentário *Você é o que você come: as dietas dos gêmeos* (Netflix, 2024).\n\n- 22 pares (44 pessoas), sorteados: **um vegano e um onívoro por par**;\n- 8 semanas, com medidas nas semanas 0, 4 e 8 (LDL, insulina, peso, vitamina B12…);\n- LDL médio: veganos de 110,7 para 95,5 mg/dL; onívoros de 118,5 para 116,1 mg/dL.\n\n> **LDL** vem do inglês *Low-Density Lipoprotein* (lipoproteína de baixa densidade). É o chamado \"colesterol ruim\": quanto mais baixo, melhor.\n\n**Gancho:** os créditos do documentário mostram quanta gente mexe nesses dados. O dado só vale se cada par estiver completo, com as mesmas medidas, nos mesmos momentos. **Quem garante isso?** É o que a programação orientada a objetos vai resolver nas próximas seções.\n\n<p class=\"fonte\">Estudo original: Gardner et al., <em>JAMA Network Open</em>, 30/11/2023.</p>",
+      "topicos": [
+        {
+          "titulo": "Por que gêmeos idênticos e por que pares completos",
+          "dicaDiagnostico": "Nota baixa: perguntar o que se perde comparando um vegano com um onívoro qualquer."
+        }
+      ]
+    },
+    {
+      "titulo": "2.2 Relembrando: classe, atributo e método",
+      "tituloAnterior": "2.1 Relembrando: classe, atributo e método",
+      "conteudo": "**Uma classe é a ficha em branco; um objeto é a ficha preenchida.** A classe diz que todo gêmeo tem nome, data de nascimento e medidas; cada gêmeo do estudo é um objeto feito a partir dela.\n\n| Conceito | No estudo | Em Java |\n|---|---|---|\n| Classe | o modelo de \"gêmeo do estudo\" | `Gemeo`, e as classes filhas `GemeoVegano` e `GemeoOnivoro` |\n| Objeto | a Ana Almeida, que o sorteio pôs na dieta **vegana** | `new GemeoVegano(fichaDaAna)` |\n| Objeto | a Bia Almeida, irmã gêmea dela, que ficou na dieta **onívora** | `new GemeoOnivoro(fichaDaBia)` |\n| Atributo | o que cada gêmeo **tem** | `nome`, `nascimento`, `medidas` |\n| Método | o que ele **faz** ou **responde** | `registrarMedidas(m)` (uma ação), `variacao(ldl)` (quanto o LDL mudou) |\n\nAs duas irmãs são objetos diferentes, de classes diferentes, e mesmo assim as duas **são** um `Gemeo`. A seção 2.6 mostra como isso funciona.\n\n```java\npublic abstract class Gemeo {\n    private final String nome;                                  // atributo\n    private final LocalDate nascimento;                         // atributo\n    private final List<Medidas> medidas = new ArrayList<>();    // atributo: semanas 0, 4 e 8\n\n    public void registrarMedidas(Medidas m) {                   // método: uma ação\n        medidas.add(m);\n    }\n\n    public double variacao(Indicador i) {                       // método: responde uma pergunta\n        Medidas primeira = medidas.get(0);\n        Medidas ultima = medidas.get(medidas.size() - 1);\n        return ultima.valor(i) - primeira.valor(i);             // ex.: LDL da semana 8 menos o da semana 0\n    }\n}\n```",
       "topicos": [
         {
           "titulo": "Classe × objeto",
@@ -24,54 +35,43 @@
       ]
     },
     {
-      "titulo": "2.2 OOP é um jeito de se organizar",
-      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
-      "conteudo": "**Uma estante pode ser organizada por cor, título, autor ou gênero.** Nenhuma forma é \"a certa\": cada uma facilita uma busca. Código orientado a objetos é organizado por **responsabilidade**: cada classe guarda junto os dados e as regras de um assunto.\n\n**Princípio da responsabilidade única (SRP):** uma classe deve ter **um só motivo para mudar**, ou seja, responder a um único ator (Robert C. Martin).\n\n| Classe | Ator que pede mudanças | Exemplo |\n|---|---|---|\n| `Estudo` | coordenação científica | \"agora exigimos exame de sangue na inscrição\" |\n| `Painel` | analistas de dados | \"quero a média por sexo\" |\n| `Gemeo` e subclasses | nutricionistas | \"o vegano também não pode ultraprocessados\" |",
+      "titulo": "2.3 O que é OOP",
+      "tituloAnterior": "2.2 OOP é um jeito de se organizar",
+      "conteudo": "Assim como uma estante de livros pode ser organizada por cor, título, autor ou gênero, existem várias formas de organizar nosso código. Código orientado a objetos é organizado por **responsabilidade**: cada classe guarda junto os dados e as regras de um assunto.",
       "topicos": [
         {
           "titulo": "OOP como forma de organização",
           "dicaDiagnostico": "Nota baixa: voltar à estante e pedir três critérios de organização com prós e contras."
-        },
-        {
-          "titulo": "Responsabilidade única (um ator por classe)",
-          "dicaDiagnostico": "Nota baixa: listar os atores de um sistema que ele conhece e quem pediria cada mudança."
-        }
-      ]
-    },
-    {
-      "titulo": "2.3 O caso: o estudo dos gêmeos",
-      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
-      "conteudo": "**O estudo de Stanford comparou dieta vegana e onívora em gêmeos idênticos, que têm a mesma genética.** É o estudo do documentário *Você é o que você come: as dietas dos gêmeos* (Netflix, 2024).\n\n- 22 pares (44 pessoas), sorteados: **um vegano e um onívoro por par**;\n- 8 semanas, com medidas nas semanas 0, 4 e 8 (LDL, insulina, peso, vitamina B12…);\n- LDL médio: veganos de 110,7 para 95,5 mg/dL; onívoros de 118,5 para 116,1 mg/dL.\n\n**Gancho:** os créditos do documentário mostram quanta gente mexe nesses dados. O dado só vale se cada par estiver completo, com as mesmas medidas, nos mesmos momentos. **Quem garante isso?**",
-      "topicos": [
-        {
-          "titulo": "Por que gêmeos idênticos e por que pares completos",
-          "dicaDiagnostico": "Nota baixa: perguntar o que se perde comparando um vegano com um onívoro qualquer."
         }
       ]
     },
     {
       "titulo": "2.4 Encapsulamento: uma porta só, com as regras dentro",
-      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
-      "conteudo": "<div class=\"video\"><iframe src=\"animacoes/encapsulamento-gemeos.html\" title=\"Encapsulamento: o cadastro dos gêmeos\" loading=\"lazy\" allowfullscreen></iframe></div>\n\n**Encapsular é esconder os dados de um objeto e só permitir mudanças pelos métodos que conhecem as regras.**\n\n**A história:** um produtor quer um famoso no documentário e o cadastra direto na lista de participantes, sem o gêmeo. Depois, alguém acha o gêmeo e o digita à mão, sem passar pelos requisitos.\n\n**O jeito certo:** `estudo.inscreverPar(fichaA, fichaB)` recebe os dois juntos e confere tudo antes de gravar: mesmo par no registro, idênticos confirmados, maiores de 18, termo assinado, medidas da semana 0. Depois sorteia a dieta, gera o código e grava os dois ligados.\n\n```java\npublic class Estudo {\n    private final List<ParDeGemeos> pares = new ArrayList<>();\n    public ParDeGemeos inscreverPar(Ficha a, Ficha b) { /* confere, sorteia, grava */ }\n    public List<ParDeGemeos> pares() { return List.copyOf(pares); }   // só leitura\n}\n```\n\n**Painel dos analistas** (compare as três abas; [abrir em tela cheia](exemplos/gemeos/index.html)):\n\n<div class=\"video alto\"><iframe src=\"exemplos/gemeos/index.html\" title=\"Painel do estudo dos gêmeos\" loading=\"lazy\"></iframe></div>\n\n| Aba | Como o defeito aparece |\n|---|---|\n| Armengo 1: famoso sem par | 45 participantes, **22,5 pares**, código `null`, gêmeo `undefined`, variações `NaN` |\n| Armengo 2: o conserto manual | Gabriel sem semana 0, termo e nascimento; ninguém sorteou dieta; **a média de LDL dos onívoros vira NaN**, e a contagem volta a ser redonda (23), escondendo o problema |",
+      "conteudo": "**Encapsular é esconder os dados de um objeto e só permitir mudanças pelos métodos que conhecem as regras.**\n\nComece pelo exemplo mais simples, uma conta bancária. Clique nos botões dos dois lados e compare o que acontece com o saldo.\n\n<div class=\"interativo\"><iframe src=\"animacoes/encapsulamento-conta.html\" title=\"Conta bancária sem e com encapsulamento\" loading=\"lazy\"></iframe></div>\n\n**Responsabilidade única.** Repare que a `ContaBancaria` encapsulada cuida de um assunto só: o saldo e as regras para mexer nele. Robert C. Martin chama isso de **princípio da responsabilidade única** (SRP, do inglês *Single Responsibility Principle*): uma classe deve ter **um só motivo para mudar**. Se o banco mudar a regra de saque, só a `ContaBancaria` muda; quem imprime o extrato nem fica sabendo.\n\n**Agora no estudo.** A responsabilidade da classe `Estudo` é inscrever pares do jeito certo. A lista de pares é `private`, e a única porta de entrada é `inscreverPar(fichaA, fichaB)`: ela recebe os dois gêmeos juntos e confere tudo antes de gravar (idênticos confirmados, maiores de 18, termo assinado, medidas da semana 0). Depois sorteia a dieta, gera o código do par e grava os dois já ligados um ao outro.\n\n```java\npublic class Estudo {\n    private final List<ParDeGemeos> pares = new ArrayList<>();\n    public ParDeGemeos inscreverPar(Ficha a, Ficha b) { /* confere, sorteia, grava */ }\n    public List<ParDeGemeos> pares() { return List.copyOf(pares); }   // só leitura\n}\n```\n\n**A história dos dois armengues.** Use os botões e veja o que chega ao banco de dados em cada lado:\n\n1. **Armengue 1:** um produtor quer um famoso no documentário e grava o nome dele direto no banco. Faltam o gêmeo, a dieta, o nascimento, o termo e as medidas.\n2. **Armengue 2:** depois alguém acha o gêmeo do famoso e também o grava direto no banco, desta vez com todos os dados certos. Só não o liga ao irmão: ele entra no estudo sem par.\n\n<div class=\"interativo\"><iframe src=\"animacoes/encapsulamento-cadastro.html\" title=\"Cadastro dos gêmeos sem e com encapsulamento\" loading=\"lazy\"></iframe></div>\n\n**O painel dos analistas** é montado a partir desse banco. As linhas e os números estragados pelos armengues estão em vermelho ([abrir em tela cheia](exemplos/gemeos/index.html)):\n\n<div class=\"interativo\"><iframe src=\"exemplos/gemeos/index.html\" title=\"Painel do estudo dos gêmeos\" loading=\"lazy\"></iframe></div>\n\n| Armengue | Como aparece no painel |\n|---|---|\n| 1: famoso gravado direto no banco | uma linha sem código de par, sem dieta e sem medidas: a comparação é impossível |\n| 2: gêmeo sem ligação com o irmão | dados completos, mas sozinho. Ele entra na média dos onívoros sem ter com quem ser comparado, e a contagem de pares (46 ÷ 2 = 23) parece certa, o que esconde o problema |",
       "topicos": [
         {
           "titulo": "Encapsulamento: atributos privados + métodos com regras",
           "dicaDiagnostico": "Nota baixa: tirar o private da lista no exemplo e mostrar o que passa a ser possível."
         },
         {
-          "titulo": "O armengo 1 (gêmeo sem par)",
-          "dicaDiagnostico": "Nota baixa: pedir que ele aponte a linha de código que causou o defeito."
+          "titulo": "Responsabilidade única (um só motivo para mudar)",
+          "dicaDiagnostico": "Nota baixa: pegar a ContaBancaria e perguntar quem pediria cada mudança nela; depois fazer o mesmo com Estudo e Painel."
         },
         {
-          "titulo": "O armengo 2 (conserto manual com dados faltando)",
-          "dicaDiagnostico": "Nota baixa: listar os requisitos que o Gabriel pulou e o efeito de cada um no painel."
+          "titulo": "O armengue 1 (cadastro direto no banco, com dados faltando)",
+          "tituloAnterior": "O armengo 1 (gêmeo sem par)",
+          "dicaDiagnostico": "Nota baixa: pedir que ele aponte a linha de código que causou o defeito e qual regra de inscreverPar teria barrado."
+        },
+        {
+          "titulo": "O armengue 2 (dados certos, mas sem ligação com o irmão)",
+          "tituloAnterior": "O armengo 2 (conserto manual com dados faltando)",
+          "dicaDiagnostico": "Nota baixa: perguntar por que a contagem de 23 pares parece certa e o que ela esconde."
         }
       ]
     },
     {
       "titulo": "2.5 Interface: o que o painel pode perguntar",
-      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
-      "conteudo": "**Uma interface é um contrato de métodos, sem implementação.** O painel quer perguntas fixas que qualquer participante saiba responder.\n\n```java\npublic interface Participante {\n    String nome();\n    String dieta();\n    double medida(Indicador indicador, int semana);\n    double variacao(Indicador indicador);\n    boolean podeComer(Alimento alimento);\n    double aderencia(List<Alimento> refeicoes);\n}\n```\n\n`GemeoVegano` e `GemeoOnivoro` implementam `Participante`; o `Painel` recebe `List<Participante>` e compara **sem nenhum `if` sobre a dieta**. A interface é a tomada: o aparelho funciona em qualquer tomada no padrão.",
+      "conteudo": "**Uma interface é um contrato de métodos, sem implementação.** O painel quer fazer as mesmas perguntas a qualquer participante, sem saber de que dieta ele é.\n\n```java\npublic interface Participante {\n    void registrarMedidas(Medidas medidas);       // ação: guardar as medidas de uma semana\n    double variacao(Indicador indicador);         // análise: quanto o indicador mudou da semana 0 à 8\n    double aderencia(List<Alimento> refeicoes);   // análise: % das refeições que seguiram a dieta\n}\n```\n\n`GemeoVegano` e `GemeoOnivoro` implementam `Participante`; o `Painel` recebe uma `List<Participante>` e compara **sem nenhum `if` sobre a dieta**. A interface é a tomada: qualquer aparelho no padrão funciona em qualquer tomada.",
       "topicos": [
         {
           "titulo": "Interface como contrato",
@@ -81,8 +81,7 @@
     },
     {
       "titulo": "2.6 Herança: o que todo gêmeo tem em comum",
-      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
-      "conteudo": "**Herança evita repetir o que é comum.** Nome, nascimento, medidas e `variacao()` ficam em `Gemeo`; cada subclasse escreve só o que muda.\n\n```java\npublic final class GemeoVegano extends Gemeo {\n    @Override public String dieta() { return \"vegano\"; }\n    @Override public boolean podeComer(Alimento a) { return !a.origemAnimal() && !a.ultraprocessado(); }\n}\n```\n\n**Teste do \"é um\":** um `GemeoVegano` é um `Gemeo`? Sim. Um `ParDeGemeos` é um `Gemeo`? Não, ele **tem** dois (composição). A interface diz **o que** responder; a classe mãe também entrega **como**.",
+      "conteudo": "**Herança evita repetir o que é comum.** Tudo que vale para qualquer gêmeo fica na classe mãe, `Gemeo`:\n\n```java\npublic abstract class Gemeo implements Participante {\n    private final String nome;\n    private final LocalDate nascimento;\n    private final List<Medidas> medidas = new ArrayList<>();\n\n    protected Gemeo(Ficha ficha) {\n        this.nome = ficha.nome();\n        this.nascimento = ficha.nascimento();\n    }\n\n    // Escritos UMA vez, valem para todo gêmeo\n    @Override\n    public void registrarMedidas(Medidas m) {\n        medidas.add(m);\n    }\n\n    @Override\n    public double variacao(Indicador i) {\n        return medidas.get(medidas.size() - 1).valor(i) - medidas.get(0).valor(i);\n    }\n\n    @Override\n    public double aderencia(List<Alimento> refeicoes) {\n        int dentroDaDieta = 0;\n        for (Alimento a : refeicoes) {\n            if (dietaPermite(a)) dentroDaDieta++;\n        }\n        return 100.0 * dentroDaDieta / refeicoes.size();\n    }\n\n    // O que muda de uma dieta para outra: cada classe filha é obrigada a escrever\n    public abstract boolean dietaPermite(Alimento a);\n}\n```\n\nCada classe filha escreve **só o que muda**: o que a dieta dela permite.\n\n```java\npublic class GemeoVegano extends Gemeo {\n    public GemeoVegano(Ficha ficha) { super(ficha); }\n\n    @Override\n    public boolean dietaPermite(Alimento a) {\n        return !a.origemAnimal() && !a.ultraprocessado();\n    }\n}\n\npublic class GemeoOnivoro extends Gemeo {\n    public GemeoOnivoro(Ficha ficha) { super(ficha); }\n\n    @Override\n    public boolean dietaPermite(Alimento a) {\n        return !a.ultraprocessado();   // come de tudo, desde que seja comida de verdade\n    }\n}\n```\n\nRepare que `GemeoVegano` não declara `nome`, `medidas` nem `variacao()`, e mesmo assim tem tudo isso: **herdou** de `Gemeo`. O `extends` diz \"sou um `Gemeo`, com um detalhe a mais\".\n\n**Teste do \"é um\":** um `GemeoVegano` é um `Gemeo`? Sim. Um `ParDeGemeos` é um `Gemeo`? Não, ele **tem** dois (isso se chama composição). A interface diz **o que** responder; a classe mãe também entrega **como**.",
       "topicos": [
         {
           "titulo": "Herança (extends, @Override)",
@@ -96,8 +95,7 @@
     },
     {
       "titulo": "2.7 Abstração: mostrar só o que importa",
-      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
-      "conteudo": "**Abstrair é esconder detalhes e expor só o que quem usa precisa.**\n\n1. `Gemeo` é **abstrata**: não existe gêmeo sem dieta no estudo, então `new Gemeo(...)` não compila.\n2. O `Painel` só conhece `Participante`: todo participante é \"alguém com nome, dieta e medidas\".\n\n**Encapsulamento × abstração:** encapsulamento **protege** (quem pode mexer); abstração **simplifica** (o que precisa ser visto).",
+      "conteudo": "**Abstrair é esconder detalhes e expor só o que quem usa precisa.**\n\n1. `Gemeo` é **abstrata**: não existe gêmeo sem dieta no estudo, então `new Gemeo(...)` não compila. O método abstrato `dietaPermite()` obriga cada classe filha a dizer o que a sua dieta permite.\n2. O `Painel` só conhece `Participante`. Para ele, todo participante é \"alguém que registra medidas e sabe dizer quanto variou e quanto seguiu a dieta\". Nome, nascimento e as regras de cada dieta ficam escondidos.\n\n**Encapsulamento × abstração:** encapsulamento **protege** (quem pode mexer); abstração **simplifica** (o que precisa ser visto).",
       "topicos": [
         {
           "titulo": "Classe abstrata",
@@ -111,27 +109,35 @@
     },
     {
       "titulo": "2.8 Polimorfismo: a mesma pergunta, respostas diferentes",
-      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
-      "conteudo": "**Polimorfismo é chamar o mesmo método em objetos diferentes e cada um responder do seu jeito.**\n\n1. **\"Pode comer ovo?\"** `p.podeComer(Alimento.OVO)` dá `false` para veganos e `true` para onívoros, na mesma linha de código.\n2. **Aderência escrita uma vez:** `aderencia()` está em `Gemeo` e chama `podeComer()`. Com o mesmo diário (feijão, ovo, tofu, frango, biscoito recheado), o vegano tem 40% e o onívoro 80%.\n3. **Dieta nova sem mexer no painel:** criar `GemeoPescetariano extends Gemeo`; `Painel` e `aderencia` não mudam.\n4. **Indicadores que se leem ao contrário:** LDL caindo é bom, B12 caindo é ruim; `Indicador.melhorQue()` resolve.\n5. **Sobrecarga:** mesmo nome, parâmetros diferentes (polimorfismo de compilação).",
+      "conteudo": "**Polimorfismo é chamar o mesmo método em objetos diferentes e cada um responder do seu jeito.**\n\n**1. A mesma linha, respostas diferentes.** Com o mesmo diário de refeições:\n\n```java\nList<Alimento> diario = List.of(FEIJAO, OVO, TOFU, FRANGO, BISCOITO_RECHEADO);\n\nfor (Participante p : estudo.participantes()) {\n    System.out.println(p.aderencia(diario));   // Ana (vegana): 40.0   Bia (onívora): 80.0\n}\n```\n\nA linha é a mesma; quem decide a resposta é o objeto de verdade (`GemeoVegano` ou `GemeoOnivoro`), na hora em que o programa roda. A vegana só aceita feijão e tofu (2 de 5); a onívora aceita tudo menos o biscoito (4 de 5).\n\n**2. Escrito uma vez, especializado nas filhas.** `aderencia()` está só em `Gemeo` e chama `dietaPermite()`, que cada filha sobrescreve. A mãe define o passo a passo; as filhas preenchem a regra. Esse jeito de organizar tem nome: *template method*.\n\n**3. Dieta nova sem mexer no painel.** Suponha que o estudo ganhe um grupo pescetariano (come peixe, mas nenhuma outra carne). Basta **uma classe nova**:\n\n```java\npublic class GemeoPescetariano extends Gemeo {\n    public GemeoPescetariano(Ficha ficha) { super(ficha); }\n\n    @Override\n    public boolean dietaPermite(Alimento a) {\n        return (!a.carne() || a.peixe()) && !a.ultraprocessado();\n    }\n}\n```\n\nE o `Painel` continua **exatamente igual**, porque ele só conhece `Participante`:\n\n```java\npublic class Painel {\n    public double mediaDaVariacao(List<Participante> grupo, Indicador i) {\n        double soma = 0;\n        for (Participante p : grupo) {\n            soma += p.variacao(i);\n        }\n        return soma / grupo.size();\n    }\n}\n```\n\nSem polimorfismo, o painel teria um `if` para cada dieta (`if (p instanceof GemeoVegano) ... else if (p instanceof GemeoOnivoro) ...`). Cada dieta nova obrigaria a abrir e editar o painel, com o risco de quebrar o que já funcionava. Com polimorfismo, **acrescentar não exige mexer no que existe**.\n\n**4. Indicadores que se leem ao contrário.** O painel pinta de verde quem melhorou. Mas \"melhorar\" depende do indicador: **LDL caindo é bom** (menos colesterol ruim), enquanto **vitamina B12 caindo é ruim** (a falta de B12 é um risco conhecido da dieta vegana). Um painel ingênuo, que trata \"caiu\" como \"melhorou\", pintaria a queda de B12 dos veganos de verde. Em vez de um `if` por indicador, cada indicador responde à mesma pergunta, `melhorou()`, do seu jeito:\n\n```java\npublic interface Indicador {\n    String nome();\n    boolean melhorou(double variacao);\n}\n\npublic class Ldl implements Indicador {\n    public String nome() { return \"LDL\"; }\n    public boolean melhorou(double variacao) { return variacao < 0; }   // caiu = bom\n}\n\npublic class VitaminaB12 implements Indicador {\n    public String nome() { return \"Vitamina B12\"; }\n    public boolean melhorou(double variacao) { return variacao > 0; }   // subiu = bom\n}\n```\n\nNo painel fica uma linha só, que serve para qualquer indicador, inclusive os que ainda vão ser criados:\n\n```java\nboolean pintarDeVerde = indicador.melhorou(gemeo.variacao(indicador));\n```\n\n**5. Sobrecarga:** mesmo nome, parâmetros diferentes. Veja a diferença para a sobrescrita no quadro abaixo.\n\n> **Override × Overload (sobrescrita × sobrecarga)**\n>\n> - **Override, em português sobrescrita:** a classe filha reescreve um método da mãe (ou da interface) com **a mesma assinatura**, ou seja, mesmo nome e mesmos parâmetros, e marca com `@Override`. Qual versão roda é decidido pelo **objeto de verdade**, na hora da execução. Exemplo: `dietaPermite(Alimento a)` em `GemeoVegano` e em `GemeoOnivoro`.\n> - **Overload, em português sobrecarga:** a **mesma classe** tem vários métodos com o mesmo nome e **parâmetros diferentes**. Qual versão roda é decidido pelo **compilador**, olhando os argumentos. Exemplo: `variacao(Indicador i)`, da semana 0 até a última, e `variacao(Indicador i, int ateSemana)`, da semana 0 até a semana pedida.\n> - Para lembrar: *override* é \"passar por cima\" (substituir a versão da mãe); *overload* é \"carregar mais\" (mais versões do mesmo nome).",
       "topicos": [
         {
-          "titulo": "Polimorfismo com sobrescrita (podeComer)",
+          "titulo": "Polimorfismo com sobrescrita (dietaPermite)",
+          "tituloAnterior": "Polimorfismo com sobrescrita (podeComer)",
           "dicaDiagnostico": "Nota baixa: trocar o tipo da variável (Participante × GemeoVegano) e prever o que imprime."
         },
         {
-          "titulo": "Template method (aderencia chama podeComer)",
-          "dicaDiagnostico": "Nota baixa: seguir à mão a chamada aderencia → podeComer para cada dieta."
+          "titulo": "Template method (aderencia chama dietaPermite)",
+          "tituloAnterior": "Template method (aderencia chama podeComer)",
+          "dicaDiagnostico": "Nota baixa: seguir à mão a chamada aderencia → dietaPermite para cada dieta."
         },
         {
           "titulo": "Estender sem quebrar (GemeoPescetariano)",
           "dicaDiagnostico": "Nota baixa: fazer o exercício juntos e conferir que o Painel não mudou."
+        },
+        {
+          "titulo": "Indicadores que se leem ao contrário (melhorou)",
+          "dicaDiagnostico": "Nota baixa: pedir que ele crie o indicador Peso e diga qual sentido conta como melhora."
+        },
+        {
+          "titulo": "Override × overload (sobrescrita × sobrecarga)",
+          "dicaDiagnostico": "Nota baixa: mostrar dois métodos e perguntar quem decide qual roda: o objeto ou o compilador."
         }
       ]
     },
     {
       "titulo": "2.9 Fechamento e exercícios",
-      "referencias": "| Assunto | Onde |\n|---|---|\n| Exemplo executável | `exemplos/aula-02-gemeos` (executar.bat) |\n| Estudo original | Gardner et al., *JAMA Network Open*, 30/11/2023 (doi 10.1001/jamanetworkopen.2023.44457) |",
-      "conteudo": "**Encapsulamento protege, interface combina, herança reaproveita, abstração simplifica e polimorfismo deixa crescer.**\n\n| Pilar | Pergunta que ele responde no estudo |\n|---|---|\n| Encapsulamento | Como garantir que nenhum gêmeo entra sem par? |\n| Interface | O que o painel pode perguntar a qualquer participante? |\n| Herança | Onde fica o que vegano e onívoro têm em comum? |\n| Abstração | O que o painel precisa saber, e o que pode ignorar? |\n| Polimorfismo | Como a mesma pergunta dá respostas diferentes por dieta? |\n\n**Exercícios** (no README de `exemplos/aula-02-gemeos`): criar `GemeoPescetariano`; recusar fichas com nomes iguais; tentar `new GemeoOnivoro(...)` fora do pacote e explicar o erro.",
+      "conteudo": "**Encapsulamento protege, interface combina, herança reaproveita, abstração simplifica e polimorfismo deixa crescer.**\n\n| Pilar | Pergunta que ele responde no estudo |\n|---|---|\n| Encapsulamento | Como garantir que nenhum gêmeo entra sem par? |\n| Interface | O que o painel pode perguntar a qualquer participante? |\n| Herança | Onde fica o que vegano e onívoro têm em comum? |\n| Abstração | O que o painel precisa saber, e o que pode ignorar? |\n| Polimorfismo | Como a mesma pergunta dá respostas diferentes por dieta? |\n\n**Exercícios:**\n\n1. Escrever `GemeoPescetariano` e conferir que o `Painel` não precisou mudar.\n2. Fazer `inscreverPar` recusar duas fichas com o mesmo nome.\n3. Criar o indicador `Peso`, decidindo se perder peso conta como melhora.\n4. Escrever a sobrecarga `variacao(Indicador i, int ateSemana)`.",
       "topicos": [
         {
           "titulo": "Os quatro pilares no mesmo exemplo",

@@ -1,9 +1,10 @@
 // Servidor do frontend (só Node, sem instalar nada).
 // Uso:  node servir.mjs        ->  http://localhost:5500
 //
-// Além de entregar os arquivos, ele repassa tudo que começa com /api para a API Java
-// (http://localhost:8080). Assim o navegador fala com UM endereço só, e basta um
-// túnel do ngrok (ngrok http 5500) para alguém de fora usar a plataforma inteira.
+// Além de entregar os arquivos, ele repassa para a API Java (http://localhost:8080) tudo que começa com
+// /api e as rotas do login (/oauth2, /login, /logout). Assim o navegador fala com UM endereço só:
+// o cookie de login funciona e basta um túnel do ngrok (ngrok http 5500) para alguém de fora usar.
+// Em produção, quem faz esse papel é o vercel.json (rewrites).
 import { createServer, request } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -37,7 +38,7 @@ function repassarParaApi(req, res) {
 }
 
 createServer(async (req, res) => {
-    if (req.url.startsWith("/api/") || req.url === "/api") {
+    if (["/api", "/oauth2/", "/login/", "/logout"].some((p) => req.url === p || req.url.startsWith(p.endsWith("/") ? p : p + "/") || req.url.startsWith(p + "?"))) {
         repassarParaApi(req, res);
         return;
     }

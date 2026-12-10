@@ -32,11 +32,12 @@ public class AulaController {
         this.aulaService = aulaService;
     }
 
-    // GET http://localhost:8080/api/aulas
+    // GET http://localhost:8080/api/aulas            (aluno: as suas aulas)
+    // GET http://localhost:8080/api/aulas?alunoId=3  (tutor: as aulas do aluno 3)
     @GetMapping
-    public List<AulaResumoDTO> listar() {
+    public List<AulaResumoDTO> listar(@RequestParam(required = false) Long alunoId) {
         log.info("[CONTROLLER] GET /api/aulas chegou -> chamando AulaService.listar()");
-        List<AulaResumoDTO> aulas = aulaService.listar();
+        List<AulaResumoDTO> aulas = aulaService.listar(alunoId);
         log.info("[CONTROLLER] devolvendo 200 OK com {} aula(s)", aulas.size());
         return aulas;
     }
@@ -50,17 +51,17 @@ public class AulaController {
         return aula;
     }
 
-    // POST http://localhost:8080/api/aulas   corpo: {"numero":2,"titulo":"...","data":"2026-12-09"}
+    // POST http://localhost:8080/api/aulas?alunoId=3   corpo: {"numero":2,"titulo":"...","data":"2026-12-09"}
     @PostMapping
-    public ResponseEntity<AulaDetalheDTO> criar(@RequestBody AulaFormDTO form) {
-        AulaDetalheDTO criada = aulaService.criar(form);
+    public ResponseEntity<AulaDetalheDTO> criar(@RequestParam Long alunoId, @RequestBody AulaFormDTO form) {
+        AulaDetalheDTO criada = aulaService.criar(alunoId, form);
         return ResponseEntity.created(URI.create("/api/aulas/" + criada.id())).body(criada);
     }
 
-    // POST http://localhost:8080/api/aulas/importar   corpo: a aula inteira com seções e tópicos
+    // POST http://localhost:8080/api/aulas/importar?alunoId=3   corpo: a aula inteira com seções e tópicos
     @PostMapping("/importar")
-    public ResponseEntity<AulaDetalheDTO> importar(@RequestBody ImportarAulaDTO dto) {
-        AulaDetalheDTO criada = aulaService.importar(dto);
+    public ResponseEntity<AulaDetalheDTO> importar(@RequestParam Long alunoId, @RequestBody ImportarAulaDTO dto) {
+        AulaDetalheDTO criada = aulaService.importar(alunoId, dto);
         return ResponseEntity.created(URI.create("/api/aulas/" + criada.id())).body(criada);
     }
 

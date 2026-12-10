@@ -11,26 +11,27 @@ const LEGENDA = [
 ];
 
 /** HTML do termômetro de uma seção: uma linha por tópico, com 0 a 5 estrelas. */
-export function htmlTermometro(secao) {
+export function htmlTermometro(secao, somenteLeitura = false) {
+    const travar = somenteLeitura ? "disabled" : "";
     const linhas = secao.topicos.map((t) => `
         <li class="topico" data-topico="${t.id}" data-nota="${t.ultimaNota ?? ""}">
             <div class="topico-titulo">${esc(t.titulo)}</div>
             <div class="estrelas" role="radiogroup" aria-label="Entendimento de ${esc(t.titulo)}">
-                <button type="button" class="zero" data-valor="0" title="0 — ${LEGENDA[0]}" aria-label="0 estrelas">0</button>
+                <button type="button" class="zero ${t.ultimaNota === 0 ? "acesa" : ""}" ${travar} data-valor="0" title="0 — ${LEGENDA[0]}" aria-label="0 estrelas">0</button>
                 ${[1, 2, 3, 4, 5].map((n) => `
-                    <button type="button" class="estrela" data-valor="${n}" title="${n} — ${LEGENDA[n]}" aria-label="${n} estrela(s)">★</button>
+                    <button type="button" class="estrela ${t.ultimaNota != null && n <= t.ultimaNota ? "acesa" : ""}" ${travar} data-valor="${n}" title="${n} — ${LEGENDA[n]}" aria-label="${n} estrela(s)">★</button>
                 `).join("")}
             </div>
             <div class="legenda">${t.ultimaNota != null ? esc(LEGENDA[t.ultimaNota]) : "Ainda não avaliado"}</div>
             <div class="comentario">
-                <input type="text" maxlength="500" placeholder="Algo que ficou confuso? (opcional)"
+                <input type="text" maxlength="500" placeholder="Algo que ficou confuso? (opcional)" ${travar}
                        value="${esc(t.ultimoComentario ?? "")}">
-                <button type="button" class="salvar-comentario">Enviar</button>
+                ${somenteLeitura ? "" : `<button type="button" class="salvar-comentario">Enviar</button>`}
             </div>
         </li>`).join("");
 
     return `
-        <div class="termometro">
+        <div class="termometro ${somenteLeitura ? "somente-leitura" : ""}">
             <div class="termometro-topo">
                 <h3>Termômetro</h3>
                 ${barraMedia(secao.mediaEstrelas)}
