@@ -260,3 +260,17 @@ body.deslogado .topo nav, body.deslogado .usuario { display: none; }
 .poster img { max-width: min(100%, 420px); height: auto; border-radius: 10px; box-shadow: var(--sombra); }
 .poster figcaption { font-size: .82rem; color: var(--tinta-suave); margin-top: .4rem; }
 .texto .fonte { font-size: .85rem; color: var(--tinta-suave); }
+
+/* Perguntas guiadas: a resposta fica escondida atrás de um botão */
+details.resposta { margin: 0.4rem 0 1.4rem; }
+details.resposta > summary {
+  display: inline-block; cursor: pointer; list-style: none; user-select: none;
+  padding: 0.35rem 0.9rem; border-radius: 999px; font-size: 0.9rem; font-weight: 600;
+  background: #eef2ff; color: #3b4fd8; border: 1px solid #c9d2fb;
+}
+details.resposta > summary::-webkit-details-marker { display: none; }
+details.resposta > summary:hover { background: #e0e7ff; }
+details.resposta[open] > summary { background: #3b4fd8; color: #fff; border-color: #3b4fd8; }
+details.resposta[open] > summary::after { content: " (esconder)"; font-weight: 400; }
+details.resposta[open] { border-left: 3px solid #c9d2fb; padding-left: 0.9rem; }
+.revelacao { background: #fff7e6; border: 1px solid #f3d38a; border-radius: 10px; padding: 0.8rem 1rem; margin: 1rem 0; }
