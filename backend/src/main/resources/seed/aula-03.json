@@ -1,0 +1,142 @@
+{
+  "numero": 3,
+  "titulo": "Aprofundamento em orientação a objetos: interfaces e anotações",
+  "data": "2026-12-17",
+  "resumo": "Recapitulação de métodos (parâmetros, void, chamadas encadeadas); das chamadas às camadas Controller → Service → Repository; anotações do Spring Web e do Spring Data; o repository como interface; git básico; verbos HTTP e operações no banco com o front gemeos-front.",
+  "secoes": [
+    {
+      "titulo": "3.1 Recapitulando: como escrever um método",
+      "conteudo": "**Um método é um pedido que se faz a um objeto.** Antes de montar a API, vale olhar de perto as partes de um método que você já escreveu:\n\n```java\npublic double aderencia(List<Alimento> refeicoes) { ... }\n```\n\n| Parte | No exemplo | O que diz |\n|---|---|---|\n| Modificador de acesso | `public` | quem pode chamar (qualquer classe) |\n| Tipo de retorno | `double` | o que o método devolve |\n| Nome | `aderencia` | o que ele faz (um verbo ou uma pergunta) |\n| Parâmetros | `List<Alimento> refeicoes` | o que ele precisa receber para trabalhar |\n| Corpo | `{ ... }` | o que ele faz de fato |\n\n**Parâmetro × argumento.** O parâmetro é a variável declarada no método (`refeicoes`). O argumento é o valor que vai nela na hora da chamada (`ana.aderencia(diario)`: o argumento é `diario`).\n\n**`void` × retorno.** Um método que **responde uma pergunta** devolve a resposta (`boolean dietaPermite(...)`, `double aderencia(...)`). Um método que **cumpre uma ordem** e muda o objeto não precisa devolver nada: é `void` (`void ligarAo(Gemeo outro)`, `void renomear(String novoNome)`).\n\n**1. `ana.ligarAo(bia)` deveria devolver alguma coisa?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nNão: é uma ordem (\"ligue a Ana à Bia\"), que muda os dois objetos. Por isso é `void`. Quem quiser saber o resultado pergunta depois: `ana.getIrmao()`.\n\n</details>\n\n**2. Qual o tipo de retorno de um método que responde \"a dieta da Ana permite ovo?\"**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\n`boolean`: a resposta só pode ser `true` ou `false`.\n\n</details>\n\n**3. Em `public GemeoVegano(String nome)`, cadê o tipo de retorno?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nNão tem, porque isso não é um método comum: é um **construtor**. Ele tem o mesmo nome da classe e só roda no `new`, para montar o objeto.\n\n</details>",
+      "topicos": [
+        {
+          "titulo": "Partes de um método (assinatura)",
+          "dicaDiagnostico": "Nota baixa: pedir que ele escreva a assinatura de três métodos a partir de frases ('o gêmeo sabe dizer se pode comer X')."
+        },
+        {
+          "titulo": "Parâmetro × argumento",
+          "dicaDiagnostico": "Nota baixa: circular o parâmetro na declaração e o argumento na chamada, em três exemplos."
+        },
+        {
+          "titulo": "void × retorno",
+          "dicaDiagnostico": "Nota baixa: classificar métodos em 'pergunta' e 'ordem' antes de escrever o tipo de retorno."
+        }
+      ]
+    },
+    {
+      "titulo": "3.2 Métodos que chamam métodos",
+      "conteudo": "**Um método pode chamar outro, e esse outro pode chamar um terceiro.** Você já fez isso: `aderencia` chama `dietaPermite` para cada refeição.\n\n```java\npublic double aderencia(List<Alimento> refeicoes) {\n    int dentroDaDieta = 0;\n    for (Alimento a : refeicoes) {\n        if (dietaPermite(a)) dentroDaDieta++;     // um método chamando outro\n    }\n    return 100.0 * dentroDaDieta / refeicoes.size();\n}\n```\n\nChamadas também podem ser **encadeadas**: o resultado de uma vira o objeto da próxima.\n\n```java\nString nomeDaIrma = ana.getIrmao().getNome();\n```\n\n**4. Em `ana.getIrmao().getNome()`, qual método roda primeiro? E em qual objeto o segundo é chamado?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nPrimeiro roda `ana.getIrmao()`, que devolve a Bia. O `getNome()` é chamado **na Bia**, e por isso o resultado é \"Bia Almeida\".\n\n</details>\n\n**5. Por que não escrever tudo dentro de um método só, sem chamar os outros?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nPorque cada método fica pequeno e faz uma coisa só. `aderencia` não precisa saber as regras de cada dieta: pergunta ao `dietaPermite`. Se a regra da dieta mudar, `aderencia` continua igual. É essa ideia que, em escala maior, vira as camadas da próxima seção.\n\n</details>",
+      "topicos": [
+        {
+          "titulo": "Um método chamando outro",
+          "dicaDiagnostico": "Nota baixa: seguir à mão, com o dedo, a execução de aderencia com uma lista de 3 alimentos."
+        },
+        {
+          "titulo": "Chamadas encadeadas",
+          "dicaDiagnostico": "Nota baixa: escrever o tipo de cada pedaço de ana.getIrmao().getNome()."
+        }
+      ]
+    },
+    {
+      "titulo": "3.3 Das chamadas às camadas: Controller → Service → Repository",
+      "conteudo": "**Uma API Spring é uma corrente de métodos chamando métodos, cada um numa classe com uma responsabilidade.** Quando o front pede um gêmeo, a chamada atravessa três classes:\n\n```java\n// GemeoController: recebe o pedido HTTP\n@GetMapping(\"/{id}\")\npublic Gemeo buscar(@PathVariable Long id) {\n    return service.buscar(id);                 // passa para o service\n}\n\n// GemeoService: aplica as regras\npublic Gemeo buscar(Long id) {\n    return repositorio.findById(id)            // pede ao repository\n            .orElseThrow(...);\n}\n\n// GemeoRepository: fala com o banco\n// findById vira: SELECT * FROM gemeo WHERE id = ?\n```\n\n| Camada | Responsabilidade | No restaurante |\n|---|---|---|\n| Controller | receber o pedido HTTP e devolver a resposta | garçom |\n| Service | aplicar as regras do estudo | chef |\n| Repository | buscar e guardar no banco | estoquista |\n| Banco | guardar | despensa |\n\n**Os pilares da aula passada estão aqui:**\n\n| Pilar | Onde aparece |\n|---|---|\n| Responsabilidade única | cada camada tem um só motivo para mudar |\n| Encapsulamento | o controller não sabe *como* o service decide; só chama `buscar(id)` |\n| Abstração | o service conhece só a interface `GemeoRepository`, não o SQL |\n| Herança | `GemeoRepository extends JpaRepository`; `GemeoVegano extends Gemeo` |\n\n**6. A regra \"a dieta tem de ser vegano ou onivoro\" mudou. Qual camada você altera?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nO **service**: é ele que guarda as regras. Controller e repository não mudam.\n\n</details>\n\n**7. E se o banco mudar de H2 para PostgreSQL?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nNenhuma das três classes muda: só a configuração (`application.properties`) e a dependência no `pom.xml`. O repository é uma interface; quem traduz para o SQL de cada banco é o Spring Data.\n\n</details>",
+      "topicos": [
+        {
+          "titulo": "Controller → Service → Repository",
+          "dicaDiagnostico": "Nota baixa: desenhar as três caixas e escrever em cada uma o método chamado num GET /gemeos/1."
+        },
+        {
+          "titulo": "Os pilares nas camadas",
+          "dicaDiagnostico": "Nota baixa: para cada pilar, apontar uma linha de código da API que o mostra."
+        }
+      ]
+    },
+    {
+      "titulo": "3.4 Anotações: etiquetas que o Spring lê",
+      "conteudo": "**Uma anotação é uma etiqueta colada numa classe, num método ou num atributo.** Sozinha ela não executa nada: alguém lê a etiqueta e age. O `@Override` é lido pelo compilador; as anotações abaixo são lidas pelo Spring quando a aplicação sobe.\n\n| Anotação | Onde | Quem lê | O que acontece |\n|---|---|---|---|\n| `@Entity` | classe | Spring Data | a classe vira uma tabela |\n| `@Id`, `@GeneratedValue` | atributo | Spring Data | a chave da tabela, com o número escolhido pelo banco |\n| `@OneToOne` | atributo | Spring Data | o atributo aponta para outra linha da tabela (o irmão) |\n| `@Repository` | interface | Spring | a camada que fala com o banco |\n| `@Service` | classe | Spring | o Spring cria o objeto e o entrega a quem pedir |\n| `@RestController` | classe | Spring Web | os métodos atendem pedidos HTTP e devolvem JSON |\n| `@RequestMapping(\"/gemeos\")` | classe | Spring Web | o começo do caminho de todos os métodos |\n| `@GetMapping`, `@PostMapping`, `@PutMapping`, `@DeleteMapping` | método | Spring Web | qual verbo HTTP o método atende |\n| `@PathVariable` | parâmetro | Spring Web | pega o `1` de `/gemeos/1` |\n| `@RequestBody` | parâmetro | Spring Web | transforma o JSON do pedido num objeto |\n| `@CrossOrigin` | classe | Spring Web | deixa uma página de outro endereço (o front) chamar a API |\n\n**8. O que acontece se você apagar o `@Service` do `GemeoService` e subir a aplicação?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nEla não sobe. O controller pede um `GemeoService` no construtor, mas, sem a etiqueta, o Spring não criou nenhum. O erro diz algo como *required a bean of type 'GemeoService' that could not be found*.\n\n</details>\n\n**9. E se trocar `@GetMapping` por `@PostMapping` no método `listar`?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nO método continua igual, mas passa a atender `POST /gemeos`. Um `GET /gemeos` volta com erro **405 Method Not Allowed**: o caminho existe, o verbo não.\n\n</details>",
+      "topicos": [
+        {
+          "titulo": "O que é uma anotação",
+          "dicaDiagnostico": "Nota baixa: comparar @Override (lida pelo compilador) com @Service (lida pelo Spring)."
+        },
+        {
+          "titulo": "Anotações do Spring Data (entidade)",
+          "dicaDiagnostico": "Nota baixa: anotar juntos uma classe nova com @Entity e @Id e olhar a tabela no console do H2."
+        },
+        {
+          "titulo": "Anotações do Spring Web (controller)",
+          "dicaDiagnostico": "Nota baixa: ligar cada anotação do controller a um pedaço da URL ou do JSON."
+        }
+      ]
+    },
+    {
+      "titulo": "3.5 A interface que ninguém implementa: o repository",
+      "conteudo": "**O repository é só uma interface, e mesmo assim funciona.** Ninguém no projeto escreve a classe que implementa:\n\n```java\npublic interface GemeoRepository extends JpaRepository<Gemeo, Long> {\n}\n```\n\nQuando a aplicação sobe, o Spring Data lê essa interface e cria sozinho uma classe que a implementa. O `<Gemeo, Long>` diz o tipo da entidade e o tipo do `id`.\n\n| Método herdado | SQL que ele gera |\n|---|---|\n| `findAll()` | `SELECT * FROM gemeo` |\n| `findById(id)` | `SELECT * FROM gemeo WHERE id = ?` |\n| `save(gemeo)` | `INSERT` (gêmeo novo) ou `UPDATE` (gêmeo que já existe) |\n| `deleteById(id)` | `DELETE FROM gemeo WHERE id = ?` |\n\nÉ a aula passada na prática: `extends` entre duas interfaces (herança de contrato) e abstração, porque o service usa os métodos sem ver o SQL.\n\n**10. Onde está o código do `findAll()`?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nEm nenhum arquivo do projeto. A interface diz **o que** existe; a implementação é gerada pelo Spring Data quando a aplicação sobe.\n\n</details>\n\n**11. Por que o mesmo `save` serve para criar e para atualizar?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nEle olha o `id`. Se o objeto ainda não tem `id`, é novo, e vira `INSERT`. Se já tem, já está no banco, e vira `UPDATE`.\n\n</details>",
+      "topicos": [
+        {
+          "titulo": "Repository do Spring Data como interface",
+          "dicaDiagnostico": "Nota baixa: pedir que ele procure o código do findAll no projeto e explicar por que não acha."
+        },
+        {
+          "titulo": "Métodos do repository × SQL",
+          "dicaDiagnostico": "Nota baixa: ligar com setas os quatro métodos aos quatro comandos SQL."
+        }
+      ]
+    },
+    {
+      "titulo": "3.6 Git em 10 minutos",
+      "conteudo": "**Git guarda o histórico de um projeto; o GitHub guarda uma cópia dele na internet.** Um repositório é uma pasta com histórico. Um commit é uma \"foto\" do projeto num momento, com uma mensagem dizendo o que mudou.\n\n| Comando | O que faz |\n|---|---|\n| `git clone <endereço>` | baixa um repositório do GitHub, com todo o histórico |\n| `git status` | mostra o que mudou desde a última foto |\n| `git add <arquivo>` | separa a mudança para a próxima foto |\n| `git commit -m \"mensagem\"` | tira a foto, só no seu computador |\n| `git push` | envia as suas fotos para o GitHub |\n| `git pull` | traz as fotos novas do GitHub |\n| `git log --oneline` | lista as fotos já tiradas |\n\n**Agora, na prática:** clone o front desta aula.\n\n```\ngit clone https://github.com/Pedro-Duran/gemeos-front.git\n```\n\n**12. Qual a diferença entre `commit` e `push`?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nO `commit` guarda a foto **no seu computador**. O `push` envia as fotos para o **GitHub**, onde outras pessoas podem ver. Dá para fazer vários commits e um push só.\n\n</details>\n\n**13. Você editou um arquivo e rodou `git commit` sem `git add`. O que aconteceu?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nNada foi guardado: o Git avisa que não há nada separado para a foto (*nothing added to commit*). O `add` vem antes, escolhendo o que entra.\n\n</details>",
+      "topicos": [
+        {
+          "titulo": "clone, status, add, commit",
+          "dicaDiagnostico": "Nota baixa: fazer juntos uma mudança pequena no front e um commit, olhando o git status a cada passo."
+        },
+        {
+          "titulo": "commit × push × pull",
+          "dicaDiagnostico": "Nota baixa: desenhar o computador e o GitHub e as setas de cada comando."
+        }
+      ]
+    },
+    {
+      "titulo": "3.7 O front chama a API: cada verbo, uma operação no banco",
+      "conteudo": "**Toda requisição HTTP tem um verbo, e o verbo diz que tipo de operação vai acontecer no banco.** O front clonado mostra isso a cada clique: o pedido, o caminho dentro da API e o SQL.\n\n| Verbo | Exemplo | No controller | No repository | No banco | Resposta |\n|---|---|---|---|---|---|\n| GET | `GET /gemeos` | `@GetMapping` | `findAll()` | `SELECT` | 200 OK |\n| GET | `GET /gemeos/1` | `@GetMapping(\"/{id}\")` | `findById(id)` | `SELECT ... WHERE id` | 200 ou 404 |\n| POST | `POST /gemeos` + corpo | `@PostMapping` | `save(novo)` | `INSERT` | 201 Created |\n| PUT | `PUT /gemeos/1` + corpo | `@PutMapping(\"/{id}\")` | `save(gemeo)` | `UPDATE` | 200 OK |\n| DELETE | `DELETE /gemeos/1` | `@DeleteMapping(\"/{id}\")` | `deleteById(id)` | `DELETE` | 204 No Content |\n\n**Para rodar:**\n\n1. Suba a API no IntelliJ. No `application.properties`, coloque `spring.jpa.show-sql=true` para ver o SQL no console.\n2. Abra o front: no IntelliJ, abra o `index.html` e clique no ícone do navegador; ou rode `java Servidor.java` na pasta do front e entre em http://localhost:5500.\n3. Se o front disser que não consegue falar com a API, coloque `@CrossOrigin` em cima do controller e reinicie a API.\n\n**14. Clique em \"Criar\" com um nome novo. Qual comando apareceu no console da API?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nUm `insert into gemeo (...) values (...)`. O POST virou `save(novo)` no repository, e o `save` de um objeto sem `id` vira `INSERT`. A resposta veio com **201 Created** e com o `id` que o banco escolheu.\n\n</details>\n\n**15. Apague o gêmeo que você criou e depois tente buscá-lo. O que acontece?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nO DELETE responde **204 No Content** (deu certo, nada para devolver), e o console mostra `delete from gemeo where id=?`. A busca depois responde **404 Not Found**: o `findById` não achou a linha.\n\n</details>\n\n**16. Por que o GET e o DELETE não mandam corpo, e o POST e o PUT mandam?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nGET e DELETE só precisam saber **qual** gêmeo, e isso vai no caminho (`/gemeos/1`). POST e PUT precisam também dos **dados** (o nome, a dieta), e dados vão no corpo, em JSON.\n\n</details>",
+      "topicos": [
+        {
+          "titulo": "Requisição: verbo, caminho e corpo",
+          "dicaDiagnostico": "Nota baixa: ler em voz alta três requisições do histórico do front, dizendo o que cada parte significa."
+        },
+        {
+          "titulo": "Verbo HTTP × operação no banco",
+          "dicaDiagnostico": "Nota baixa: cobrir a coluna 'No banco' da tabela e pedir que ele complete a partir do verbo."
+        },
+        {
+          "titulo": "Códigos de status (200, 201, 204, 404)",
+          "dicaDiagnostico": "Nota baixa: provocar cada um pelo front e anotar o que causou cada código."
+        }
+      ]
+    },
+    {
+      "titulo": "3.8 O erro da aula passada, agora no navegador",
+      "conteudo": "**Com a Ana e a Bia ligadas como irmãs, clique em \"Listar todos\".** O front mostra o que a API devolveu: a Ana, dentro dela a Bia, dentro dela a Ana de novo, umas 500 vezes, até o texto ser cortado.\n\nÉ a referência circular da Aula 2, agora vinda de uma requisição HTTP de verdade: o controller devolve a **entidade**, e o conversor de JSON segue o `irmao` sem parar.\n\n**17. Por que buscar um gêmeo sem par funciona, mas listar todos quebra?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nUm gêmeo sem par tem `irmao: null`, e o JSON termina ali. A Ana e a Bia apontam uma para a outra, então o conversor nunca chega ao fim. Basta um par na lista para a resposta inteira quebrar.\n\n</details>\n\n**18. Como resolver, com o que você viu na aula passada?**\n\n<details class=\"resposta\"><summary>Ver resposta</summary>\n\nResponder com um **DTO** em vez da entidade: do irmão, só o `id`, o `nome` e a `dieta`. A resposta fica plana, sem caminho de volta, e o front passa a mostrar a tabela.\n\n</details>",
+      "topicos": [
+        {
+          "titulo": "Referência circular numa resposta HTTP",
+          "dicaDiagnostico": "Nota baixa: ligar duas pessoas pelo front e comparar a busca de um gêmeo com par e de um sem par."
+        }
+      ]
+    },
+    {
+      "titulo": "3.9 Em dupla: montando a API",
+      "conteudo": "**A ordem para construir a API, uma camada de cada vez, testando pelo front a cada passo.**\n\n1. **Entidade.** Em `Gemeo`, `GemeoVegano` e `GemeoOnivoro`: `@Entity`; em `Gemeo`, também `@Id`, `@GeneratedValue` e `@OneToOne` no `irmao`.\n2. **Repository.** `public interface GemeoRepository extends JpaRepository<Gemeo, Long>`.\n3. **Service.** `@Service`, recebendo o repository no construtor, com `listar()` e `buscar(id)`.\n4. **Controller.** `@RestController`, `@RequestMapping(\"/gemeos\")`, `@CrossOrigin`, e o primeiro método: `@GetMapping` em `listar()`.\n5. **Primeiro teste.** Suba a API e clique em \"Listar todos\" no front. Uma lista vazia já é sucesso: `[]`.\n6. **Dados iniciais.** Um `CommandLineRunner` que cria a Ana e a Bia.\n7. **Os outros verbos.** `POST` (criar), `PUT` (renomear), `DELETE` (apagar), testando cada um pelo front e olhando o SQL no console.\n8. **O loop.** Ligar a Ana e a Bia como irmãs e listar de novo.\n\n| Pilar | Onde ele apareceu hoje |\n|---|---|\n| Responsabilidade única | uma camada para cada coisa: HTTP, regras, banco |\n| Encapsulamento | o controller só chama o service, sem saber como ele decide |\n| Abstração | o repository é uma interface; o SQL fica escondido |\n| Herança | `GemeoRepository extends JpaRepository`; `GemeoVegano extends Gemeo` |\n| Interface | o contrato `JpaRepository`, implementado pelo Spring Data |",
+      "topicos": [
+        {
+          "titulo": "Montar uma API em camadas",
+          "dicaDiagnostico": "Nota baixa: refazer só os passos 1 a 5, sem olhar o roteiro."
+        },
+        {
+          "titulo": "Testar cada passo pelo front",
+          "dicaDiagnostico": "Nota baixa: pedir que ele diga, antes de clicar, qual SQL espera ver no console."
+        }
+      ]
+    }
+  ]
+}
